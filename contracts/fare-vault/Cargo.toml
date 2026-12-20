@@ -1,0 +1,18 @@
+[package]
+name = "fare-vault"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "FareLine offline fare wallet contract for Stellar testnet"
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["alloc"] }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ed25519-dalek = "2"

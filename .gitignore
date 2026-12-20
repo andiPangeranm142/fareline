@@ -1,0 +1,8 @@
+target/
+node_modules/
+dist/
+.tmp/
+.env
+*.secret
+keys/
+deployment-keys.json

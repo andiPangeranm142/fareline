@@ -1,0 +1,139 @@
+# FareLine
+
+Offline fares for transport and events, settled on Stellar.
+
+**Live demo:** https://fareline.andipangeranm142.workers.dev (Stellar testnet)
+
+A passenger locks funds in a Soroban vault and registers a device signing key
+with hard spending caps. After that, signing a fare slip needs no network.
+The gate verifies the slip locally against the pass registry it synced while
+it still had signal, queues accepted slips, and settles them in one batch on
+chain. Settlement re-verifies every ed25519 signature inside the vault,
+enforces the registered route fare, zone, caps and expiry, burns a nonce
+nullifier so no slip can settle twice, and pays the gate through its muxed
+payout address: a W address (muxed contract, CAP-84) per seeded gate, so
+every transfer event names the gate that earned the fare.
+
+The guarantee is locked funds plus caps, not offline magic. The limits are
+stated plainly in the app and in [docs/limits.md](docs/limits.md), with
+attack buttons a judge can run against a real slip and the real vault.
+
+## Run it
+
+```sh
+cd app && npm install && npm run dev
+```
+
+Then open the printed local address. The demo creates its own Friendbot
+funded testnet accounts in the browser, so no wallet or keys are needed.
+Production build: `npm run build`. Tests: `npm test` in `app/`, and
+`cargo test` at the repo root for the contracts.
+
+Judge path, about three minutes: Passenger stop, create and fund accounts,
+lock 5 XLM, sign a slip. Gate stop, sync the pass, turn offline mode on,
+verify the slip and watch the ACCEPT verdict with every check named, verify
+it again and watch the local replay REJECT. Turn offline mode off, settle
+the batch, then load Operator reconciliation from chain. The Limits stop
+runs tamper and chain replay attacks.
+
+## Proof
+
+Everything below is on Stellar testnet and can be checked in the explorer.
+Full machine readable record: [docs/proof.json](docs/proof.json).
+
+| Claim | Evidence |
+|---|---|
+| Fare vault contract deployed | [`CDT6L3P7I7P5FMW4SWKDOGWR7HAAXCXAAB7CO4PTKY3FYIJKNFJUPYLE`](https://stellar.expert/explorer/testnet/contract/CDT6L3P7I7P5FMW4SWKDOGWR7HAAXCXAAB7CO4PTKY3FYIJKNFJUPYLE), deploy tx [`8fddadf4...`](https://stellar.expert/explorer/testnet/tx/8fddadf4f4a405f626f9704552f27bb349fca89a922f5813b2f3a5acc195b6f6) |
+| Merchant contract behind the W payout addresses | [`CD3D65VJXVNZEMFPYTNYX7TASEZF6EDLIVZGLT33QGI3CO2BYNXCTJET`](https://stellar.expert/explorer/testnet/contract/CD3D65VJXVNZEMFPYTNYX7TASEZF6EDLIVZGLT33QGI3CO2BYNXCTJET), deploy tx [`605058b8...`](https://stellar.expert/explorer/testnet/tx/605058b87d8da9e654ca4dfa4f37553f6150b0f6498cd11fd67a6fc94af12f4c) |
+| Gate 101 payout is a muxed contract address | `WD3D65VJXVNZEMFPYTNYX7TASEZF6EDLIVZGLT33QGI3CO2BYNXCSAAAAAAAAAAAMUS2K` (merchant contract, mux id 101) |
+| Routes and gates registered with immutable fare and payout | Route txs `99a91043...`, `00b9e5b2...`, `107c33a3...`; gate txs `93950bbb...`, `47c39deb...` in docs/proof.json |
+| Passenger locked 5 XLM and opened pass 1 | tx [`615aec21...`](https://stellar.expert/explorer/testnet/tx/615aec21c5694721d84b2305ef0da6ac0b5cf8074daa5f6dbcb8a2e1e4cdbdfe) |
+| Two offline slips settled in one batch to gate 101 W address | tx [`a29ebd0e...`](https://stellar.expert/explorer/testnet/tx/a29ebd0e5d02d42be1bacb30d2dbd2556c02a6f9d9fc926bdbc2717c354cb262), total 1 XLM |
+| Stadium shuttle slip settled to gate 102 W address | tx [`a04c00a5...`](https://stellar.expert/explorer/testnet/tx/a04c00a55d4c9bfbe1d37d4ca2ea286ba831aad34f77e64e6fa8245f30fad071), total 1.25 XLM |
+| Replay of a settled slip is rejected | Simulation after settlement returns the nullifier error, recorded in docs/proof.json. The Limits stop repeats this live. |
+| Contract tests, including attack cases | 21 tests pass: `cargo test` ([contracts/fare-vault/src/test.rs](contracts/fare-vault/src/test.rs)) |
+| Slip logic tests | 9 tests pass: `cd app && npm test` ([app/test/slip.test.js](app/test/slip.test.js)) |
+| End-to-end demo path with fresh accounts | `node app/scripts/e2e.mjs` funds, locks, signs, verifies offline, settles, proves replay and tamper rejection |
+| Browser QA of the production build | `node app/scripts/qa.mjs` drives the full judge flow at 390px and desktop, screenshots in [docs/screenshots](docs/screenshots) |
+
+Demo data note: seeded route names and gate names live in the app registry
+because names are display data. Fares, zones, gate payouts and mux ids are
+registered on chain and enforced by the vault. The demo locks testnet XLM
+through its Stellar Asset Contract. The vault takes any SEP-41 token
+address at deployment, so a stablecoin SAC is the same integration with a
+different constructor argument. No stablecoin balance is claimed here.
+
+## How it works
+
+```mermaid
+flowchart LR
+  P[Passenger phone] -->|lock funds, register device key and caps| V[Fare vault contract]
+  P -->|sign fare slip offline, QR or code| G[Gate validator]
+  G -->|sync pass registry while online| V
+  G -->|verify locally, queue, reject local replay| G
+  G -->|settle batch when signal returns| V
+  V -->|verify signatures, caps, nullifiers| V
+  V -->|pay muxed W address per gate| M[Merchant contract]
+  O[Operator] -->|reconciliation per gate and route| V
+```
+
+Slip format: the device key signs the UTF-8 string
+`FARELINE1|passId|routeId|gateId|zone|amountStroops|nonce|expiry`.
+The same string is built in [app/src/slip.js](app/src/slip.js) and in
+[contracts/fare-vault/src/lib.rs](contracts/fare-vault/src/lib.rs), so the
+gate check offline and the vault check on chain are the same verification.
+
+Contract rules that carry the product:
+
+- Route fare and zone are immutable once registered. A price change is a
+  new route id, so an offline slip can never be repriced.
+- Gate payout is immutable. Slips bind the gate id, so a compromised owner
+  key cannot redirect fares that gates already accepted offline.
+- Settlement is permissionless and atomic. Anyone may submit a batch
+  because funds can only reach the registered gate payout. One bad slip
+  rejects the batch and consumes no nullifiers, so the gate drops it and
+  resubmits.
+- Caps are enforced twice: per slip and total, against the locked balance.
+  That bound is what makes offline acceptance safe to price.
+- No early refund. Gates may hold unsettled slips accepted in good faith,
+  and the locked balance is their guarantee until pass expiry. Unspent
+  funds refund after expiry.
+- The admin key can only pause new passes. Settlement and refunds always
+  stay open, so locked funds can never be trapped by the operator.
+- Slips settle up to 7 days after presentation expiry, so a gate that was
+  offline for a weekend can still collect.
+
+## Judging highlights
+
+| Criterion | Where FareLine answers it |
+|---|---|
+| Working product, 30 | Live demo with a complete passenger, gate and operator flow on testnet. Real lock, real offline signing and verification with the network cut in the app, real batch settlement to W addresses, real reconciliation. Proof table above, e2e script, browser QA script. |
+| Innovation, 25 | Fare vertical rules instead of general offline payments: fixed route fares, zones, gate identity, pass expiry and caps are all enforceable on chain. Muxed contract payout addresses (CAP-84, protocol 30) give per-gate reconciliation from transfer events. Honest risk pricing with runnable attack demos instead of offline double-spend claims. |
+| Market fit, 25 | Built for the places fares actually fail: tunnels, stadiums, rural routes, event gates with dead signal. Operators keep fixed pricing and per-gate books. Passengers need no signal at the gate and no card network. Beachhead and pricing notes in [docs/market.md](docs/market.md). |
+| Code quality, 20 | Two small contracts with one job each, 21 contract tests including forged signature, tamper, replay, cap and atomicity cases, 9 slip logic tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, chain and UI modules. |
+
+## Repository layout
+
+- `contracts/fare-vault` - vault, passes, routes, gates, batch settlement
+- `contracts/merchant-account` - contract behind the gate W payout addresses
+- `app/src/main.js` - passenger, gate, operator and limits screens
+- `app/src/slip.js` - canonical slip, signing, offline verification
+- `app/src/stellar.js` - RPC, simulation, invocation, muxed addresses
+- `app/scripts/deploy.mjs` - testnet deployment and proof flow
+- `app/scripts/e2e.mjs` - fresh account end-to-end demo path
+- `app/scripts/qa.mjs` - browser QA with screenshots
+- `docs/` - limits, market notes, proof record, screenshots
+
+## Limits
+
+Read [docs/limits.md](docs/limits.md) before judging the offline claim. In
+short: two gates that never talk to each other can both accept valid slips
+from one passenger. First settlements win until the locked total cap is
+reached. The operator loss is bounded by the caps it chose to honour, and
+the mitigations are lower caps, shorter pass expiry and frequent gate sync.
+That is the honest shape of every offline fare system, and FareLine makes
+the bound explicit and enforceable instead of hiding it.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

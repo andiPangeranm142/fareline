@@ -1,0 +1,23 @@
+{
+  "name": "fareline-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "node --test test/slip.test.js"
+  },
+  "dependencies": {
+    "@fontsource/inter-tight": "^5.0.0",
+    "@fontsource/jetbrains-mono": "^5.0.0",
+    "@stellar/stellar-sdk": "17.5.0",
+    "buffer": "^6.0.3",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "vite": "^6.0.0"
+  }
+}
