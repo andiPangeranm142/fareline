@@ -71,5 +71,51 @@
         "count": 1
       }
     }
+  },
+  "twoSessionProof": {
+    "date": "2026-12-20",
+    "doc": "docs/two-session-proof.md",
+    "command": "node app/scripts/two-session/run.mjs",
+    "separation": "Passenger and gate ran as separate Node processes (pids 4965 and 4999 in the recorded run); the passenger exited before the gate started. The only handoff was a slip code file. The gate built its pass registry from pass_opened chain events and verified the slip offline under a network guard that throws on any fetch or TCP connect.",
+    "passenger": "GCNBHGGAWU5EADRKQSXMRFYEILHAPF6NU5RM667JEW4BZM73ZNN5CYMZ",
+    "devicePubkey": "GDVB4TZMIWQIAFGUQNNNNFGO4ZON4AWAXM7MRQULVBNJN5DBRAC3HKVU",
+    "passId": 6,
+    "openPassTx": "88d83be83b996e61407e9411f2909d359134859a7068432fc14ad3354db2223a",
+    "openPassLedger": 6350921,
+    "slip": {
+      "routeId": 1,
+      "gateId": 101,
+      "zone": 1,
+      "amountStroops": "5000000",
+      "nonce": 1,
+      "codeSha256": "e59b92ea6b0a6d3a5eae4ddd29335d11395277b1ef2bc657d5d9938e58cd6110",
+      "signingNetworkAttempts": 0
+    },
+    "gateAccount": "GDFRNRALVOI6MVBN3DEC5PNQ4CRPAQKMD6VO36BPGS4UTSQPAHADVRHU",
+    "gateSync": {
+      "startLedger": 6250924,
+      "latestLedger": 6350924,
+      "passOpenedEventsFound": 6,
+      "registryPassesSynced": 6
+    },
+    "offlineVerdict": "ACCEPT",
+    "offlineChecksPassed": 10,
+    "verifyNetworkAttempts": 0,
+    "tamperedFareRejectedOffline": true,
+    "payout": "WD3D65VJXVNZEMFPYTNYX7TASEZF6EDLIVZGLT33QGI3CO2BYNXCSAAAAAAAAAAAMUS2K",
+    "settleTx": "7f32285cc6617a9a16bcb22a8ff69f31b0e93f8cd7626c924f269a0b0f020386",
+    "settleLedger": 6350926,
+    "settledStroops": "5000000",
+    "gate101Route1TotalsBefore": {
+      "amount": "20000000",
+      "count": 4
+    },
+    "gate101Route1TotalsAfter": {
+      "amount": "25000000",
+      "count": 5
+    },
+    "passSettledStroopsAfter": "5000000",
+    "nullifierUsedAfter": true,
+    "replayRejected": "Nullifier already used: this slip nonce has already settled. Replay rejected on chain."
   }
 }

@@ -1,4 +1,10 @@
-# FareLine market notes
+# FareLine market notes and operator pilot plan
+
+Status, stated first so nothing below reads as traction: FareLine has no
+customer, no signed pilot and no real passengers yet. The working product
+is a Stellar testnet demo. This document is the plan for earning the first
+operator pilot, with every price and target labelled as an assumption or a
+pilot target, not a result.
 
 ## Problem
 
@@ -12,8 +18,10 @@ leaks. QR payment apps need the passenger phone online at the worst moment.
 Event and stadium gates first. Fares are fixed, gates are known, passes are
 short lived, and the operator feels the pain in one evening. A short pass
 expiry also makes the offline risk bound smallest where the product starts.
-Commuter transit is the expansion: longer passes, zone pricing, daily
-settlement, the same contracts.
+Campus shuttles and rural routes are the two expansion paths below because
+they share the same shape: fixed fares, known stops, repeated riders.
+General commuter transit comes after, with longer passes and zone pricing
+on the same contracts.
 
 ## Why the fare vertical wins against general offline payments
 
@@ -24,20 +32,135 @@ pass expiry become enforceable rules in the vault, and muxed payout
 addresses make per-gate reconciliation match how operators already close
 their books.
 
-## Pricing sketch
+## Three concrete pilot paths
 
-Assumptions, stated so they can be challenged: a mid size venue runs 20
-gates and sells 30,000 event passes a month. FareLine charges the operator
-a flat platform fee per active gate plus a small settlement fee per batch,
-not per slip, because batching is where the chain cost already sits. At
-100 dollars per gate per month the venue pays 2,000 dollars monthly before
-settlement fees, against cash handling, terminal rental and failed payment
-losses it already carries. These are planning assumptions, not measured
-revenue, and no customer is claimed.
+Each path starts in shadow mode: FareLine runs beside the existing cash or
+QR collection, never replacing it on day one. The operator risks staff
+time, not the gate.
 
-## Adoption path
+### 1. Stadium or event gate
 
-1. One venue, one event series, testnet to mainnet with a stablecoin SAC.
+- Setup: 2 to 4 entry gates at one venue, one fixed event fare, passes
+  that expire at the end of the event day, low total caps per pass.
+- Why it fits: signal collapses when a crowd arrives at once, which is
+  exactly when boarding speed decides whether queues clear. Short pass
+  expiry keeps the offline race bound at its smallest.
+- First conversation: the venue operations manager who owns gate staffing
+  and cash handling for one event series. The ask is one event, two gates,
+  shadow mode, with cash lanes untouched.
+- Deciding metric: seconds per passenger at the gate against the cash lane
+  next to it, measured on the same evening.
+
+### 2. Campus shuttle
+
+- Setup: one shuttle loop, 3 to 6 stops treated as gates, one flat fare or
+  two zones, weekly passes for students, gate registry sync at the depot
+  each morning, settlement each evening.
+- Why it fits: riders repeat daily, so pass setup cost is paid once and
+  boarding speed compounds. The transport office already counts riders per
+  stop, which maps directly onto per-gate muxed reconciliation.
+- First conversation: the campus transport office, with a one loop pilot
+  that replaces nothing until the counts match their manual tally.
+- Deciding metric: reconciliation match between vault totals per stop and
+  the manual rider count, plus repeat pass usage across the two weeks.
+
+### 3. Rural route
+
+- Setup: one route with a driver held phone as the gate, zone fares by
+  distance band, passes valid for a week, sync and settlement whenever the
+  vehicle reaches coverage, at least daily at the depot.
+- Why it fits: coverage gaps are the normal state, not the exception, and
+  cash handling on a rural route is slow and hard to audit. The locked cap
+  bounds what a lost or stolen device key can spend between syncs.
+- First conversation: the route operator or cooperative that already
+  reconciles driver cash by hand. The ask is one vehicle, one route.
+- Deciding metric: share of fares settled without driver cash handling,
+  and zero settlement losses beyond the locked caps.
+
+## The two week pilot
+
+Assumption: the pilot itself is free for the operator except staff time.
+That is a pricing assumption to validate, not an offer already made to
+anyone.
+
+| Days | Step | Operator provides | FareLine provides |
+|---|---|---|---|
+| 1 to 2 | Scope freeze: pick gates or stops, fixed fares, pass expiry, caps, fallback lane | One named contact, fare table, gate list | Route and gate registration plan, risk bound in writing |
+| 3 to 4 | Setup: register routes and gates, set muxed payouts, train gate staff on sync, accept, settle | Staff for one training session, existing phones or validators | Gate app setup, printed one page gate procedure |
+| 5 to 7 | Shadow mode: FareLine accepts slips beside cash or QR, daily settlement, daily reconciliation check | Normal operations, manual counts for comparison | Daily per-gate totals, incident log |
+| 8 to 11 | Limited live: one lane or one vehicle takes FareLine as the primary fare, fallback stays open | Permission for one lane, feedback from gate staff | On site or on call support during operating hours |
+| 12 to 14 | Review: compare metrics against the targets below, decide continue, adjust caps and fares, or stop | Decision maker at the review | Written pilot report with raw numbers, including failures |
+
+Stop rule, agreed before day 1: if settlement losses beyond locked caps
+occur, or gate throughput is slower than the existing lane after shadow
+mode, the pilot pauses and cash or QR stays primary. The operator can end
+the pilot at any point and passenger refunds after pass expiry stay open
+in the vault regardless.
+
+## Pricing assumptions
+
+Assumption, stated so it can be challenged: FareLine charges the operator
+a flat platform fee per active gate per month plus a small settlement fee
+per batch, not per slip, because batching is where the chain cost already
+sits.
+
+| Scenario (assumption) | Gates | Passes per month (assumption) | Platform fee at 100 dollars per gate per month (assumption) |
+|---|---|---|---|
+| Campus shuttle loop | 5 stops | 8,000 | 500 dollars |
+| Mid size venue | 20 gates | 30,000 | 2,000 dollars |
+| Rural route fleet | 10 vehicles | 12,000 | 1,000 dollars |
+
+The comparison the pilot must test is against costs the operator already
+carries: cash handling and leakage, terminal rental, failed payments and
+manual reconciliation time. No savings percentage is claimed here because
+none has been measured. The pilot review prices the fee against the
+operator's own numbers from the shadow period, and if the fee does not
+clear that bar, the pricing assumption is wrong and changes.
+
+## Success metrics
+
+Targets below are pilot targets set before the pilot, not results. Each
+metric names how it is measured so the operator can check it without
+trusting FareLine.
+
+| Metric | How it is measured | Pilot target | Fail signal |
+|---|---|---|---|
+| Gate throughput | Timed passengers per minute, FareLine lane against existing lane, same period | At least as fast as the existing lane | Slower after shadow mode |
+| Offline accept rate | Accepted slips divided by presented slips while the gate has no signal | 98 percent or higher, rejects explained by named checks | Unexplained rejects |
+| Settlement completeness | Settled value divided by accepted slip value, per gate, from vault totals | 100 percent inside the 7 day settlement grace | Any slip expiring unsettled |
+| Loss beyond locked caps | Accepted value that cannot settle because caps were reached | Zero during the pilot | Any occurrence pauses the pilot |
+| Reconciliation match | Vault per-gate totals against operator manual count | Exact match, or every difference traced to a named slip | Untraced differences |
+| Repeat usage | Passes used on 3 or more separate days (campus and rural paths) | Majority of active passes | Passes used once and abandoned |
+| Staff burden | Gate staff minutes per shift on sync, settlement and exceptions | Under 15 minutes per shift | Extra headcount needed |
+
+## What is not proven yet
+
+- No operator has agreed to a pilot. The three paths above are the plan
+  for the first conversation, not a pipeline.
+- No real passengers, real fares or real money. The demo is testnet XLM
+  with browser generated accounts.
+- Gate throughput with real QR scanning in a crowd is unmeasured. The
+  demo accepts pasted codes and camera scans, but no timed field test
+  exists.
+- Mainnet deployment and a stablecoin balance are not done. The vault
+  takes any SEP-41 token at deployment, so a stablecoin SAC is a
+  constructor change, but that claim is untested with real value.
+- Passenger onboarding is not solved. There is no passkey or wallet
+  connect flow in this build, and funding a pass from cash or a bank
+  account is an open product question, not a feature.
+- The offline race loss rate in the field is unknown. The bound is
+  enforced on chain and stated in [limits.md](limits.md), but how often
+  real riders would hit it has never been observed.
+- Hardware integration is untested. The gate runs as a web app on a
+  phone; existing validator hardware has not been integrated.
+- Fare collection and e-money regulation differs by jurisdiction and has
+  not been reviewed for any specific market. A pilot needs that check
+  before real fares move.
+
+## Adoption path after a pilot
+
+1. One venue, one event series, testnet to mainnet with a stablecoin SAC,
+   only after the pilot metrics above are met.
 2. Gate app on existing validator hardware or phones, registry sync at
    shift start, settlement at shift end.
 3. Transit pilot on one route with zone fares and commuter passes.

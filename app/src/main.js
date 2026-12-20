@@ -82,7 +82,7 @@ function render() {
       <h1 class="headline">The gate has no signal. <mark>The fare still clears.</mark></h1>
       <p class="lede">A passenger locks funds in a Soroban vault and signs fare slips offline. The gate verifies each slip with no network, queues it, and settles the batch on chain to a muxed address per gate. The guarantee is locked funds plus hard caps, stated plainly on the Limits stop.</p>
       <nav class="route-line" role="tablist" aria-label="FareLine roles">
-        ${[['passenger', 'Passenger'], ['gate', 'Gate'], ['operator', 'Operator'], ['limits', 'Limits']]
+        ${[['passenger', 'Passenger'], ['gate', 'Gate'], ['operator', 'Operator'], ['pilot', 'Pilot'], ['limits', 'Limits']]
           .map(([id, label], i) => `<button class="station" role="tab" data-tab="${id}" aria-selected="${i === 0}"><span class="dot"></span>${label}</button>`).join('')}
       </nav>
     </div>
@@ -92,6 +92,7 @@ function render() {
     <section class="panel active" id="panel-passenger">${passengerPanel()}</section>
     <section class="panel" id="panel-gate">${gatePanel()}</section>
     <section class="panel" id="panel-operator">${operatorPanel()}</section>
+    <section class="panel" id="panel-pilot">${pilotPanel()}</section>
     <section class="panel" id="panel-limits">${limitsPanel()}</section>
   </main>
   <footer>
@@ -243,6 +244,97 @@ function operatorPanel() {
     <p class="muted small">The new gate payout base is your demo gate account, so its payout address is a muxed M address. Seeded gates pay the merchant contract through W addresses.</p>
     <div class="btn-row"><button class="btn ghost" id="register-gate">Register gate</button></div>
     <div class="status" id="operator-status" role="status"></div>
+  </div>`;
+}
+
+function pilotPanel() {
+  return `
+  <div class="card honest">
+    <span class="step-tag">Operator pilot</span>
+    <h2>How FareLine earns its first operator</h2>
+    <p>Status first, so nothing here reads as traction: FareLine has no customer, no signed pilot and no real passengers yet. This stop is the plan for the first pilot. Every price is labelled an assumption and every metric is a target set before the pilot, not a result.</p>
+    <p class="muted">Each path starts in shadow mode beside the existing cash or QR lane. The operator risks staff time, not the gate, and can stop at any point.</p>
+  </div>
+  <div class="pilot-grid">
+    <div class="card">
+      <span class="step-tag">Path 1</span>
+      <h2>Stadium or event gate</h2>
+      <p>2 to 4 entry gates, one fixed event fare, passes that expire at the end of the event day. Signal collapses when the crowd arrives, which is when boarding speed decides whether queues clear.</p>
+      <p class="muted"><strong>First ask:</strong> the venue operations manager, one event, two gates, cash lanes untouched.</p>
+      <p class="muted"><strong>Deciding metric:</strong> seconds per passenger against the cash lane next to it, same evening.</p>
+    </div>
+    <div class="card">
+      <span class="step-tag">Path 2</span>
+      <h2>Campus shuttle</h2>
+      <p>One shuttle loop, 3 to 6 stops as gates, flat fare or two zones, weekly student passes. Registry sync at the depot each morning, settlement each evening.</p>
+      <p class="muted"><strong>First ask:</strong> the campus transport office, one loop, nothing replaced until counts match their manual tally.</p>
+      <p class="muted"><strong>Deciding metric:</strong> vault totals per stop against the manual rider count, plus repeat pass usage.</p>
+    </div>
+    <div class="card">
+      <span class="step-tag">Path 3</span>
+      <h2>Rural route</h2>
+      <p>One route, the driver phone is the gate, zone fares by distance band, weekly passes. Sync and settlement whenever the vehicle reaches coverage, at least daily at the depot.</p>
+      <p class="muted"><strong>First ask:</strong> the route operator or cooperative that reconciles driver cash by hand, one vehicle.</p>
+      <p class="muted"><strong>Deciding metric:</strong> share of fares settled without driver cash handling, zero losses beyond locked caps.</p>
+    </div>
+  </div>
+  <div class="card">
+    <span class="step-tag">Two week pilot</span>
+    <h2>From scope freeze to a decision in 14 days</h2>
+    <ol class="pilot-steps">
+      <li><strong>Days 1 to 2, scope freeze.</strong> Gates, fixed fares, pass expiry and caps agreed. The offline risk bound is put in writing before anything runs.</li>
+      <li><strong>Days 3 to 4, setup.</strong> Routes and gates registered with muxed payouts, gate staff trained on sync, accept and settle.</li>
+      <li><strong>Days 5 to 7, shadow mode.</strong> FareLine accepts slips beside cash or QR. Daily settlement, daily reconciliation against manual counts.</li>
+      <li><strong>Days 8 to 11, limited live.</strong> One lane or one vehicle takes FareLine as the primary fare. The fallback lane stays open.</li>
+      <li><strong>Days 12 to 14, review.</strong> Metrics compared against the targets below, including failures. Continue, adjust, or stop.</li>
+    </ol>
+    <p class="muted">Stop rule agreed before day 1: any settlement loss beyond locked caps, or a lane slower than the existing one after shadow mode, pauses the pilot. Passenger refunds after pass expiry stay open in the vault either way.</p>
+  </div>
+  <div class="card">
+    <span class="step-tag">Pricing</span>
+    <h2>Pricing assumption, labelled as one</h2>
+    <p><span class="assumption-tag">Assumption</span> A flat platform fee of 100 dollars per active gate per month plus a small settlement fee per batch, not per slip, because batching is where the chain cost already sits. The pilot itself is assumed free for the operator except staff time.</p>
+    <div class="table-wrap"><table class="pilot-table">
+      <thead><tr><th>Scenario (assumption)</th><th class="num">Gates</th><th class="num">Passes a month</th><th class="num">Fee a month</th></tr></thead>
+      <tbody>
+        <tr><td>Campus shuttle loop</td><td class="num">5 stops</td><td class="num">8,000</td><td class="num">$500</td></tr>
+        <tr><td>Mid size venue</td><td class="num">20 gates</td><td class="num">30,000</td><td class="num">$2,000</td></tr>
+        <tr><td>Rural route fleet</td><td class="num">10 vehicles</td><td class="num">12,000</td><td class="num">$1,000</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted">No savings percentage is claimed, because none has been measured. The pilot review prices the fee against costs the operator already carries: cash handling, terminal rental, failed payments and manual reconciliation. If the fee does not clear that bar, the assumption is wrong and changes.</p>
+  </div>
+  <div class="card">
+    <span class="step-tag">Success metrics</span>
+    <h2>Targets set before the pilot, measured in the open</h2>
+    <div class="table-wrap"><table class="pilot-table">
+      <thead><tr><th>Metric</th><th>How it is measured</th><th>Pilot target</th></tr></thead>
+      <tbody>
+        <tr><td>Gate throughput</td><td>Timed passengers per minute against the existing lane, same period</td><td>At least as fast as the existing lane</td></tr>
+        <tr><td>Offline accept rate</td><td>Accepted slips over presented slips while the gate has no signal</td><td>98 percent or higher, rejects explained by named checks</td></tr>
+        <tr><td>Settlement completeness</td><td>Settled value over accepted slip value per gate, from vault totals</td><td>100 percent inside the 7 day settlement grace</td></tr>
+        <tr><td>Loss beyond locked caps</td><td>Accepted value that cannot settle because caps were reached</td><td>Zero. Any occurrence pauses the pilot</td></tr>
+        <tr><td>Reconciliation match</td><td>Vault per-gate totals against the operator manual count</td><td>Exact match, or every difference traced to a named slip</td></tr>
+        <tr><td>Staff burden</td><td>Gate staff minutes per shift on sync, settlement and exceptions</td><td>Under 15 minutes per shift</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="card honest">
+    <h2>What is not proven yet</h2>
+    <ul class="plain-list">
+      <li>No operator has agreed to a pilot. The paths above are the plan for the first conversation, not a pipeline.</li>
+      <li>No real passengers or real money. This demo is testnet XLM with browser generated accounts.</li>
+      <li>Gate throughput with real QR scanning in a crowd is unmeasured. No timed field test exists.</li>
+      <li>Mainnet and a stablecoin balance are not deployed. The vault takes any SEP-41 token at deployment, untested with real value.</li>
+      <li>Passenger onboarding is open: no passkey flow in this build, and funding a pass from cash or a bank account is unsolved.</li>
+      <li>The offline race loss rate in the field is unknown. The bound is enforced on chain, the frequency has never been observed.</li>
+      <li>Existing validator hardware has not been integrated, and fare collection regulation has not been reviewed for any specific market.</li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn signal" data-goto="passenger">Try the demo flow</button>
+      <button class="btn ghost" data-goto="limits">Read the limits</button>
+      <a class="btn ghost" href="https://github.com/andiPangeranm142/fareline/blob/main/docs/market.md" target="_blank" rel="noreferrer">Full market notes</a>
+    </div>
   </div>`;
 }
 
@@ -430,6 +522,9 @@ function gateContext(gateId) {
 function bind() {
   document.querySelectorAll('.station').forEach((el) => {
     el.addEventListener('click', () => switchTab(el.dataset.tab));
+  });
+  document.querySelectorAll('[data-goto]').forEach((el) => {
+    el.addEventListener('click', () => switchTab(el.dataset.goto));
   });
   $('reset-demo').addEventListener('click', () => {
     if (!window.confirm('Reset demo accounts, passes and queues stored in this browser? On-chain testnet state stays as it is.')) return;

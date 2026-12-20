@@ -33,8 +33,9 @@ Judge path, about three minutes: Passenger stop, create and fund accounts,
 lock 5 XLM, sign a slip. Gate stop, sync the pass, turn offline mode on,
 verify the slip and watch the ACCEPT verdict with every check named, verify
 it again and watch the local replay REJECT. Turn offline mode off, settle
-the batch, then load Operator reconciliation from chain. The Limits stop
-runs tamper and chain replay attacks.
+the batch, then load Operator reconciliation from chain. The Pilot stop shows
+the operator pilot plan, and the Limits stop runs tamper and chain replay
+attacks.
 
 ## Proof
 
@@ -54,6 +55,7 @@ Full machine readable record: [docs/proof.json](docs/proof.json).
 | Contract tests, including attack cases | 21 tests pass: `cargo test` ([contracts/fare-vault/src/test.rs](contracts/fare-vault/src/test.rs)) |
 | Slip logic tests | 9 tests pass: `cd app && npm test` ([app/test/slip.test.js](app/test/slip.test.js)) |
 | End-to-end demo path with fresh accounts | `node app/scripts/e2e.mjs` funds, locks, signs, verifies offline, settles, proves replay and tamper rejection |
+| Passenger and gate as separate processes | `node app/scripts/two-session/run.mjs` runs the passenger to exit, then the gate as a second process that syncs its registry from chain events, verifies the slip offline under a network guard, and settles. Recorded run and limits: [docs/two-session-proof.md](docs/two-session-proof.md) |
 | Browser QA of the production build | `node app/scripts/qa.mjs` drives the full judge flow at 390px and desktop, screenshots in [docs/screenshots](docs/screenshots) |
 
 Demo data note: seeded route names and gate names live in the app registry
@@ -109,7 +111,7 @@ Contract rules that carry the product:
 |---|---|
 | Working product, 30 | Live demo with a complete passenger, gate and operator flow on testnet. Real lock, real offline signing and verification with the network cut in the app, real batch settlement to W addresses, real reconciliation. Proof table above, e2e script, browser QA script. |
 | Innovation, 25 | Fare vertical rules instead of general offline payments: fixed route fares, zones, gate identity, pass expiry and caps are all enforceable on chain. Muxed contract payout addresses (CAP-84, protocol 30) give per-gate reconciliation from transfer events. Honest risk pricing with runnable attack demos instead of offline double-spend claims. |
-| Market fit, 25 | Built for the places fares actually fail: tunnels, stadiums, rural routes, event gates with dead signal. Operators keep fixed pricing and per-gate books. Passengers need no signal at the gate and no card network. Beachhead and pricing notes in [docs/market.md](docs/market.md). |
+| Market fit, 25 | Built for the places fares actually fail: tunnels, stadiums, rural routes, event gates with dead signal. Operators keep fixed pricing and per-gate books. Passengers need no signal at the gate and no card network. The Pilot stop in the app and [docs/market.md](docs/market.md) lay out three concrete pilot paths (stadium gate, campus shuttle, rural route), a two week shadow-first pilot, pricing labelled as assumption, success targets and what is not proven yet. No customer or pilot is claimed. |
 | Code quality, 20 | Two small contracts with one job each, 21 contract tests including forged signature, tamper, replay, cap and atomicity cases, 9 slip logic tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, chain and UI modules. |
 
 ### Feature value by criterion
@@ -138,6 +140,7 @@ and the repository at the deadline is what gets judged.
 - `app/src/stellar.js` - RPC, simulation, invocation, muxed addresses
 - `app/scripts/deploy.mjs` - testnet deployment and proof flow
 - `app/scripts/e2e.mjs` - fresh account end-to-end demo path
+- `app/scripts/two-session/` - passenger and gate as separate processes, slip code file handoff
 - `app/scripts/qa.mjs` - browser QA with screenshots
 - `docs/` - limits, market notes, proof record, screenshots
 
