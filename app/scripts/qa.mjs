@@ -73,46 +73,43 @@ try {
   check('mobile page loads', await page.locator('.headline').isVisible());
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check('no horizontal overflow at 390px', overflow <= 0, `overflow ${overflow}px`);
-  await page.screenshot({ path: path.join(shotsDir, 'passenger-mobile.png'), fullPage: true });
+  await page.screenshot({ path: path.join(shotsDir, 'trial-mobile.png'), fullPage: true });
 
-  await page.click('#create-accounts');
-  await page.waitForFunction(() => document.querySelector('#accounts-status')?.textContent.includes('funded'), null, { timeout: 90000 });
-  check('demo accounts funded from UI', true);
+  // One-screen judge trial: fund, lock, sign, sync, offline verify with the
+  // network counter at 0, settle. No tab switching.
+  check('trial is the first screen', await page.locator('#panel-trial.active').isVisible());
+  await page.click('#run-trial');
+  await page.waitForFunction(() => document.querySelector('#trial-result')?.textContent.includes('Trial complete'), null, { timeout: 180000 });
+  check('one-screen trial completes passenger to settlement', true);
+  const counterText = await page.locator('#trial-network-counter').textContent();
+  check('network counter proves 0 attempts during offline verify', counterText.includes('offline verify: 0'), counterText.trim());
+  const trialText = await page.locator('#trial-steps').textContent();
+  check('trial shows must-settle-by clock', trialText.includes('Must settle by'));
+  check('trial settle step links the transaction', await page.locator('#trial-steps a[href*="stellar.expert"]').first().isVisible());
+  await page.screenshot({ path: path.join(shotsDir, 'trial-mobile.png'), fullPage: true });
 
-  await page.click('#open-pass');
-  await page.waitForFunction(() => document.querySelector('#pass-status')?.textContent.includes('is open'), null, { timeout: 90000 });
-  check('pass locked from UI', true);
-  await page.screenshot({ path: path.join(shotsDir, 'pass-locked-mobile.png'), fullPage: true });
-
+  // Manual stops still work after the trial: sign another slip, queue it at
+  // the gate, and read the must-settle-by clock in the queue.
+  await page.click('[data-tab="passenger"]');
   await page.click('#issue-slip');
-  try {
-    await page.waitForSelector('.ticket', { timeout: 30000 });
-  } catch (error) {
-    console.log('slip status:', await page.locator('#slip-status').textContent());
-    console.log('console errors:', consoleErrors);
-    throw error;
-  }
+  await page.waitForSelector('.ticket', { timeout: 30000 });
   check('fare slip ticket with QR issued', await page.locator('.ticket-qr img').isVisible());
   await page.screenshot({ path: path.join(shotsDir, 'ticket-mobile.png'), fullPage: true });
-
   await page.click('#send-to-gate');
   await page.waitForSelector('#panel-gate.active');
-  await page.click('#sync-pass');
-  await page.waitForFunction(() => document.querySelector('#sync-status')?.textContent.includes('synced'), null, { timeout: 60000 });
-  check('gate synced pass registry', true);
-
   await page.click('#offline-toggle');
   await page.waitForSelector('#offline-banner:not([hidden])');
   await page.click('#verify-slip');
   await page.waitForSelector('.verdict.accept', { timeout: 30000 });
   check('offline gate verdict ACCEPT with network cut', true);
+  const gateCounter = await page.locator('#gate-network-counter').textContent();
+  check('gate counter proves 0 attempts during offline verify', gateCounter.includes('offline verify: 0'), gateCounter.trim());
+  const queueText = await page.locator('#queue-slot').textContent();
+  check('queue shows must-settle-by clock', queueText.includes('Must settle by') && queueText.includes('Earliest deadline'));
   await page.screenshot({ path: path.join(shotsDir, 'gate-accept-mobile.png'), fullPage: true });
-
-  // Replay at the same gate must reject locally.
   await page.click('#verify-slip');
   await page.waitForSelector('.verdict.reject', { timeout: 30000 });
   check('local replay verdict REJECT', true);
-
   await page.click('#offline-toggle');
   await page.click('#settle-batch');
   await page.waitForFunction(() => document.querySelector('#settle-status')?.textContent.includes('Settled'), null, { timeout: 90000 });

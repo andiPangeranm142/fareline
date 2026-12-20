@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Account, Keypair, MuxedAccount, StrKey } from '@stellar/stellar-sdk';
 import {
-  canonicalMessage, decodeSlipCode, encodeSlipCode, fromStroops,
-  muxedContractAddress, signSlip, toStroops,
+  canonicalMessage, decodeSlipCode, encodeSlipCode, formatSettlementWindow,
+  fromStroops, mustSettleBy, muxedContractAddress, settlementWindow, signSlip, toStroops,
   verifySlipOffline
 } from '../src/slip.js';
 
@@ -89,4 +89,13 @@ test('muxed W and M addresses round trip with ids', () => {
   assert.equal(StrKey.isValidMed25519PublicKey(m), true);
   const decoded = StrKey.decodeMed25519PublicKey(m);
   assert.equal(Buffer.from(decoded).length > 32, true);
+});
+
+test('must-settle-by is slip expiry plus the 7 day vault grace', () => {
+  assert.equal(mustSettleBy(fields), fields.expiry + 7 * 86400);
+  assert.equal(settlementWindow(fields, now).status, 'open');
+  assert.equal(settlementWindow(fields, fields.expiry + 7 * 86400 - 3600).status, 'urgent');
+  assert.equal(settlementWindow(fields, fields.expiry + 7 * 86400 + 1).status, 'overdue');
+  assert.match(formatSettlementWindow(fields, now), /Must settle by/);
+  assert.match(formatSettlementWindow(fields, fields.expiry + 8 * 86400), /Overdue/);
 });

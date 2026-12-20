@@ -8,12 +8,14 @@ import '@fontsource/inter-tight/800.css';
 import '@fontsource/jetbrains-mono/400.css';
 import './style.css';
 import {
-  canonicalMessage, decodeSlipCode, encodeSlipCode, fromStroops,
-  nullifierKey, signSlip, toStroops, verifySlipOffline
+  canonicalMessage, decodeSlipCode, encodeSlipCode, formatSettlementWindow,
+  fromStroops, mustSettleBy, nullifierKey, settlementWindow, signSlip,
+  toStroops, verifySlipOffline
 } from './slip.js';
 import {
   args, config, explorerContract, explorerTx, fundWithFriendbot, invoke,
-  isNetworkCut, nativeBalance, payoutStrkey, setNetworkCut, simulate
+  isNetworkCut, nativeBalance, networkStats, payoutStrkey, resetNetworkStats,
+  setNetworkCut, simulate
 } from './stellar.js';
 
 const STORE_KEY = 'fareline-demo-state';
@@ -82,14 +84,15 @@ function render() {
       <h1 class="headline">The gate has no signal. <mark>The fare still clears.</mark></h1>
       <p class="lede">A passenger locks funds in a Soroban vault and signs fare slips offline. The gate verifies each slip with no network, queues it, and settles the batch on chain to a muxed address per gate. The guarantee is locked funds plus hard caps, stated plainly on the Limits stop.</p>
       <nav class="route-line" role="tablist" aria-label="FareLine roles">
-        ${[['passenger', 'Passenger'], ['gate', 'Gate'], ['operator', 'Operator'], ['pilot', 'Pilot'], ['limits', 'Limits']]
+        ${[['trial', 'Trial'], ['passenger', 'Passenger'], ['gate', 'Gate'], ['operator', 'Operator'], ['pilot', 'Pilot'], ['limits', 'Limits']]
           .map(([id, label], i) => `<button class="station" role="tab" data-tab="${id}" aria-selected="${i === 0}"><span class="dot"></span>${label}</button>`).join('')}
       </nav>
     </div>
   </header>
   <div class="offline-banner" id="offline-banner" ${state.offline ? '' : 'hidden'}>Offline mode on. Network calls are cut in this app.</div>
   <main>
-    <section class="panel active" id="panel-passenger">${passengerPanel()}</section>
+    <section class="panel active" id="panel-trial">${trialPanel()}</section>
+    <section class="panel" id="panel-passenger">${passengerPanel()}</section>
     <section class="panel" id="panel-gate">${gatePanel()}</section>
     <section class="panel" id="panel-operator">${operatorPanel()}</section>
     <section class="panel" id="panel-pilot">${pilotPanel()}</section>
@@ -107,7 +110,30 @@ function render() {
   bind();
   refreshPassenger();
   refreshGate();
+  renderNetworkCounters();
   refreshOperatorStatic();
+}
+
+function trialPanel() {
+  return `
+  <div class="card trial-card">
+    <span class="step-tag">Judge trial, one screen</span>
+    <h2>Passenger to gate to settlement, without switching stops</h2>
+    <p class="muted">One guided run on Stellar testnet: fund demo accounts, lock a pass, sign a slip, sync the gate, cut the network, verify offline with a live network-attempt counter, then settle on chain. Every step below reports what actually happened, including the transaction link.</p>
+    <ol class="trial-steps" id="trial-steps">
+      <li data-step="accounts"><span class="trial-dot"></span><div><strong>Fund demo accounts</strong><span class="trial-detail">Friendbot test XLM, no wallet needed.</span></div></li>
+      <li data-step="lock"><span class="trial-dot"></span><div><strong>Lock fare funds</strong><span class="trial-detail">Soroban vault pass with device key and hard caps.</span></div></li>
+      <li data-step="sign"><span class="trial-dot"></span><div><strong>Sign fare slip</strong><span class="trial-detail">Route, zone, fare, gate, nonce and expiry under one signature.</span></div></li>
+      <li data-step="sync"><span class="trial-dot"></span><div><strong>Sync gate registry</strong><span class="trial-detail">Gate reads the pass from chain while it still has signal.</span></div></li>
+      <li data-step="offline"><span class="trial-dot"></span><div><strong>Verify offline</strong><span class="trial-detail">Network cut in this app. Attempt counter must stay at 0.</span></div></li>
+      <li data-step="settle"><span class="trial-dot"></span><div><strong>Settle on chain</strong><span class="trial-detail">Batch pays the gate muxed address, nonce burned.</span></div></li>
+    </ol>
+    <div class="network-counter" id="trial-network-counter" role="status">Network attempts during offline verify: not run yet.</div>
+    <div class="btn-row"><button class="btn signal" id="run-trial">Run the full trial</button></div>
+    <div class="status" id="trial-status" role="status"></div>
+    <div id="trial-result"></div>
+    <p class="muted small">Prefer manual control? The Passenger, Gate and Operator stops run the same flow step by step.</p>
+  </div>`;
 }
 
 function passengerPanel() {
@@ -181,6 +207,7 @@ function gatePanel() {
         <span class="track"></span>
       </label>
     </div>
+    <div class="network-counter" id="gate-network-counter" role="status">Network attempts during offline verify: not run yet.</div>
   </div>
   <div class="card">
     <span class="step-tag">Validator</span>
@@ -475,9 +502,14 @@ function refreshGate() {
       queueSlot.innerHTML = '<div class="empty">Queue is empty. Accept a slip at the validator and it will wait here for settlement.</div>';
     } else {
       const total = state.queue.reduce((sum, s) => sum + BigInt(s.amountStroops), 0n);
-      queueSlot.innerHTML = state.queue.map((s) => `
-        <div class="queue-item"><span><strong>${esc(routeById(s.routeId)?.name ?? `Route ${s.routeId}`)}</strong> - pass ${esc(s.passId)} nonce ${esc(s.nonce)}</span><strong>${fromStroops(s.amountStroops)} XLM</strong></div>`).join('')
-        + `<p><strong>Queued total: ${fromStroops(total)} XLM across ${state.queue.length} slip${state.queue.length === 1 ? '' : 's'}.</strong></p>`;
+      const earliest = [...state.queue].sort((a, b) => mustSettleBy(a) - mustSettleBy(b))[0];
+      queueSlot.innerHTML = state.queue.map((s) => {
+        const window_ = settlementWindow(s);
+        return `
+        <div class="queue-item"><span><strong>${esc(routeById(s.routeId)?.name ?? `Route ${s.routeId}`)}</strong> - pass ${esc(s.passId)} nonce ${esc(s.nonce)}<span class="settle-clock ${window_.status}">${esc(formatSettlementWindow(s))}</span></span><strong>${fromStroops(s.amountStroops)} XLM</strong></div>`;
+      }).join('')
+        + `<p><strong>Queued total: ${fromStroops(total)} XLM across ${state.queue.length} slip${state.queue.length === 1 ? '' : 's'}.</strong></p>`
+        + `<p class="settle-clock ${settlementWindow(earliest).status}"><strong>Earliest deadline in this queue:</strong> ${esc(formatSettlementWindow(earliest))} Settlement grace is 7 days after slip expiry, enforced by the vault.</p>`;
     }
   }
   const settledSlot = $('settled-slot');
@@ -509,6 +541,22 @@ function renderChecks(slotId, checks) {
     <span><strong>${esc(check.label)}</strong><span class="detail">${esc(check.detail)}</span></span></li>`).join('');
 }
 
+let lastOfflineVerifyAttempts = null;
+function renderNetworkCounters() {
+  const stats = networkStats();
+  const text = lastOfflineVerifyAttempts === null
+    ? 'Network attempts during offline verify: not run yet.'
+    : `Network attempts during offline verify: ${lastOfflineVerifyAttempts}. Fetch and XHR are both counted; blocked calls: ${stats.blockedAttempts}.`;
+  for (const id of ['gate-network-counter', 'trial-network-counter']) {
+    const el = $(id);
+    if (el) {
+      el.textContent = text;
+      el.classList.toggle('zero', lastOfflineVerifyAttempts === 0);
+      el.classList.toggle('nonzero', lastOfflineVerifyAttempts !== null && lastOfflineVerifyAttempts > 0);
+    }
+  }
+}
+
 function gateContext(gateId) {
   return {
     gateId,
@@ -519,6 +567,188 @@ function gateContext(gateId) {
   };
 }
 
+// Core operations shared by the manual stops and the one-screen trial, so
+// both paths run exactly the same product logic.
+async function ensureDemoAccounts() {
+  if (!state.passengerSecret) {
+    state.passengerSecret = S.Keypair.random().secret();
+    state.gateSecret = S.Keypair.random().secret();
+    state.deviceSecret = S.Keypair.random().secret();
+    save();
+  }
+  const passengerHash = await fundWithFriendbot(passengerKp().publicKey());
+  const gateHash = await fundWithFriendbot(gateKp().publicKey());
+  return { passengerHash, gateHash };
+}
+
+async function openDemoPass() {
+  const amount = toStroops('5');
+  const capPerSlip = toStroops('2');
+  const totalCap = toStroops('5');
+  const expiry = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
+  const result = await invoke(passengerKp(), config.vaultContract, 'open_pass', [
+    args.address(passengerKp().publicKey()),
+    args.bytes(Buffer.from(deviceKp().rawPublicKey())),
+    args.i128(amount), args.i128(capPerSlip), args.i128(totalCap), args.u64(expiry)
+  ]);
+  state.pass = {
+    id: Number(result.value), expiry,
+    lockedStroops: amount.toString(),
+    capPerSlipStroops: capPerSlip.toString(),
+    totalCapStroops: totalCap.toString()
+  };
+  state.nextNonce = 1;
+  save();
+  return result;
+}
+
+async function syncPassById(passId) {
+  const pass = await simulate(gateKp().publicKey(), config.vaultContract, 'get_pass', [args.u64(passId)]);
+  if (!pass) throw new Error(`Pass ${passId} does not exist in the vault.`);
+  state.syncedPasses[String(passId)] = {
+    id: passId,
+    passenger: pass.passenger,
+    devicePubkey: S.StrKey.encodeEd25519PublicKey(Buffer.from(pass.device_pubkey)),
+    lockedStroops: BigInt(pass.locked).toString(),
+    settledStroops: BigInt(pass.settled).toString(),
+    capPerSlipStroops: BigInt(pass.cap_per_slip).toString(),
+    totalCapStroops: BigInt(pass.total_cap).toString(),
+    expiry: Number(pass.expiry),
+    closed: Boolean(pass.closed)
+  };
+  save();
+  return state.syncedPasses[String(passId)];
+}
+
+function issueDemoSlip(routeId, gateId) {
+  const route = routeById(routeId);
+  const gate = gateById(gateId);
+  const slip = signSlip(deviceKp(), {
+    passId: state.pass.id,
+    routeId: route.id,
+    gateId: gate.id,
+    zone: route.zone,
+    amountStroops: route.fareStroops,
+    nonce: state.nextNonce,
+    expiry: Math.min(state.pass.expiry, Math.floor(Date.now() / 1000) + 6 * 60 * 60)
+  });
+  state.nextNonce += 1;
+  state.lastSlip = slip;
+  state.lastSlipCode = encodeSlipCode(slip);
+  save();
+  return slip;
+}
+
+function verifyAndQueueSlip(slip, gateId) {
+  const attemptsBefore = networkStats().attempts;
+  const result = verifySlipOffline(slip, gateContext(gateId));
+  lastOfflineVerifyAttempts = networkStats().attempts - attemptsBefore;
+  if (result.ok) {
+    state.queue.push(slip);
+    state.seenNullifiers.push(nullifierKey(slip));
+    save();
+  }
+  renderNetworkCounters();
+  return { ...result, networkAttempts: lastOfflineVerifyAttempts };
+}
+
+async function settleQueuedBatch() {
+  const gateId = Number(state.queue[0].gateId);
+  const batch = state.queue.filter((slip) => Number(slip.gateId) === gateId);
+  const gate = gateById(gateId);
+  const result = await invoke(gateKp(), config.vaultContract, 'settle_batch',
+    [args.muxed(payoutStrkey(gate)), args.slips(batch)]);
+  const total = BigInt(result.value);
+  state.queue = state.queue.filter((slip) => Number(slip.gateId) !== gateId);
+  state.settled.unshift({ hash: result.hash, count: batch.length, totalStroops: total.toString(), gateId });
+  for (const slip of batch) {
+    const synced = state.syncedPasses[String(slip.passId)];
+    if (synced) synced.settledStroops = (BigInt(synced.settledStroops) + BigInt(slip.amountStroops)).toString();
+  }
+  save();
+  return { ...result, total, gate, batch };
+}
+
+function setTrialStep(step, stateName, detail) {
+  const item = document.querySelector(`#trial-steps [data-step="${step}"]`);
+  if (!item) return;
+  item.className = stateName;
+  if (detail) item.querySelector('.trial-detail').innerHTML = detail;
+}
+
+async function runTrial(button) {
+  clearStatus('trial-status');
+  $('trial-result').innerHTML = '';
+  document.querySelectorAll('#trial-steps li').forEach((item) => { item.className = ''; });
+  const route = routes()[0];
+  const gate = gates()[0];
+  try {
+    setTrialStep('accounts', 'running');
+    await runButton(button, 'Running trial', async () => {
+      await ensureDemoAccounts();
+      setTrialStep('accounts', 'done', `Passenger and gate funded on testnet. Passenger ${esc(passengerKp().publicKey().slice(0, 8))}...`);
+      refreshPassenger();
+
+      setTrialStep('lock', 'running');
+      const passUsable = state.pass && state.pass.expiry > Math.floor(Date.now() / 1000) + 3600;
+      if (!passUsable) {
+        const opened = await openDemoPass();
+        setTrialStep('lock', 'done', `Pass ${esc(state.pass.id)} locked 5 XLM in the vault. ${txLink(opened.hash)}`);
+      } else {
+        setTrialStep('lock', 'done', `Reusing open pass ${esc(state.pass.id)}, locked ${fromStroops(state.pass.lockedStroops)} XLM.`);
+      }
+      refreshPassenger();
+
+      setTrialStep('sign', 'running');
+      const slip = issueDemoSlip(route.id, gate.id);
+      setTrialStep('sign', 'done', `${esc(route.name)} slip signed for ${esc(gate.name)}, nonce ${esc(slip.nonce)}, fare ${fromStroops(slip.amountStroops)} XLM. ${esc(formatSettlementWindow(slip))}`);
+      await showTicket(slip, state.lastSlipCode);
+
+      setTrialStep('sync', 'running');
+      await syncPassById(state.pass.id);
+      setTrialStep('sync', 'done', `Gate registry synced for pass ${esc(state.pass.id)} from chain.`);
+      refreshGate();
+
+      setTrialStep('offline', 'running');
+      state.offline = true;
+      save();
+      setNetworkCut(true);
+      $('offline-banner').hidden = false;
+      const toggle = $('offline-toggle');
+      if (toggle) toggle.checked = true;
+      resetNetworkStats();
+      const verdict = verifyAndQueueSlip(slip, gate.id);
+      if (!verdict.ok) {
+        const failed = verdict.checks.filter((c) => !c.ok).map((c) => c.label).join(', ');
+        throw new Error(`Offline verification rejected the trial slip: ${failed}.`);
+      }
+      setTrialStep('offline', 'done', `ACCEPT at ${esc(gate.name)} with the network cut. Network attempts during verify: <strong>${verdict.networkAttempts}</strong>. Slip queued. ${esc(formatSettlementWindow(slip))}`);
+      refreshGate();
+
+      setTrialStep('settle', 'running');
+      state.offline = false;
+      save();
+      setNetworkCut(false);
+      $('offline-banner').hidden = true;
+      if (toggle) toggle.checked = false;
+      const settled = await settleQueuedBatch();
+      setTrialStep('settle', 'done', `Settled ${settled.batch.length} slip for ${fromStroops(settled.total)} XLM to gate ${esc(settled.gate.id)} muxed payout. ${txLink(settled.hash)}`);
+      refreshGate();
+      $('trial-result').innerHTML = `<div class="status show success">Trial complete on one screen: locked, signed, verified offline with ${verdict.networkAttempts} network attempts, and settled on chain.<br>${txLink(settled.hash)}<br>Load Operator reconciliation to see this fare in the per-gate totals.</div>`;
+    });
+  } catch (error) {
+    state.offline = false;
+    save();
+    setNetworkCut(false);
+    const banner = $('offline-banner');
+    if (banner) banner.hidden = true;
+    const toggle = $('offline-toggle');
+    if (toggle) toggle.checked = false;
+    document.querySelectorAll('#trial-steps li.running').forEach((item) => { item.className = 'failed'; });
+    status('trial-status', 'error', `${esc(error.message)} Nothing was hidden: steps above show exactly how far the trial got. Run it again to retry.`);
+  }
+}
+
 function bind() {
   document.querySelectorAll('.station').forEach((el) => {
     el.addEventListener('click', () => switchTab(el.dataset.tab));
@@ -526,6 +756,7 @@ function bind() {
   document.querySelectorAll('[data-goto]').forEach((el) => {
     el.addEventListener('click', () => switchTab(el.dataset.goto));
   });
+  $('run-trial').addEventListener('click', (event) => runTrial(event.currentTarget));
   $('reset-demo').addEventListener('click', () => {
     if (!window.confirm('Reset demo accounts, passes and queues stored in this browser? On-chain testnet state stays as it is.')) return;
     state = freshState();
@@ -673,7 +904,10 @@ function bind() {
     try {
       const slip = decodeSlipCode($('slip-code').value);
       const gateId = Number($('gate-select').value);
+      const attemptsBefore = networkStats().attempts;
       const result = await runButton(event.currentTarget, 'Verifying locally', async () => verifySlipOffline(slip, gateContext(gateId)));
+      lastOfflineVerifyAttempts = networkStats().attempts - attemptsBefore;
+      renderNetworkCounters();
       renderChecks('gate-checks', result.checks);
       const verdict = $('verdict');
       if (result.ok) {
@@ -681,7 +915,7 @@ function bind() {
         state.seenNullifiers.push(nullifierKey(slip));
         save();
         verdict.className = 'verdict show accept';
-        verdict.innerHTML = `<div class="big">ACCEPT</div><div class="why">${fromStroops(slip.amountStroops)} XLM fare queued for settlement. Verified ${isNetworkCut() ? 'with the network cut' : 'locally'}.</div>`;
+        verdict.innerHTML = `<div class="big">ACCEPT</div><div class="why">${fromStroops(slip.amountStroops)} XLM fare queued for settlement. Verified ${isNetworkCut() ? 'with the network cut' : 'locally'}. Network attempts during verify: ${lastOfflineVerifyAttempts}. ${esc(formatSettlementWindow(slip))}</div>`;
         refreshGate();
       } else {
         const failed = result.checks.filter((c) => !c.ok).map((c) => c.label).join(', ');

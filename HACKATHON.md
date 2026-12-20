@@ -22,7 +22,7 @@ Prize pool: 10,000 dollars in XLM across the top 10 projects.
 - [x] Contracts: fare vault and merchant account, 21 tests with attack cases
 - [x] Testnet deployment with seeded routes, gates and proof settlements
 - [x] Frontend: three roles plus limits, offline mode, QR slips, reconciliation
-- [x] Slip logic tests: 9 tests
+- [x] App logic tests: 11 tests (slip, must-settle-by, network counter)
 - [x] End-to-end demo path with fresh accounts
 - [x] Browser QA at 390px and desktop with screenshots
 - [x] Live demo deployed outside GitHub on Cloudflare Workers
@@ -30,7 +30,8 @@ Prize pool: 10,000 dollars in XLM across the top 10 projects.
 - [x] Demo video with narration: video/fareline-demo.mp4, 1920x1080, 66 seconds, frame QA passed
 - [x] Public repository push: github.com/andiPangeranm142/fareline
 - [x] Submission form checked live: Logo, Name, Vision, Description, Telegram primary contact, Backup contact; no lock warning shown, no explicit edit promise
-- [ ] Submission sent only on the builder explicit instruction
+- [x] Submission sent 20 Dec 2026, BUIDL 55670 under review, edit verified
+- [x] One-screen judge trial, offline network-attempt counter, gate must-settle-by clock, deployed live
 
 ## Proof anchors
 

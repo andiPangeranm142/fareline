@@ -133,3 +133,29 @@ export function muxedContractAddress(StrKey, contractId, muxId) {
   return StrKey.encodeMuxedContract(raw);
 }
 
+
+export const SETTLEMENT_GRACE_SECONDS = 7 * 24 * 60 * 60;
+
+// The vault accepts settlement up to 7 days after slip presentation expiry.
+// The gate queue surfaces that hard deadline so operators never discover it
+// after the fare is already uncollectable.
+export function mustSettleBy(slip) {
+  return Number(slip.expiry) + SETTLEMENT_GRACE_SECONDS;
+}
+
+export function settlementWindow(slip, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const deadline = mustSettleBy(slip);
+  const secondsLeft = deadline - nowSeconds;
+  const status = secondsLeft < 0 ? 'overdue' : secondsLeft < 24 * 60 * 60 ? 'urgent' : 'open';
+  return { deadline, secondsLeft, status };
+}
+
+export function formatSettlementWindow(slip, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const { deadline, secondsLeft, status } = settlementWindow(slip, nowSeconds);
+  const when = new Date(deadline * 1000).toLocaleString();
+  if (status === 'overdue') return `Must settle by ${when}. Overdue: the vault grace window has closed.`;
+  const days = Math.floor(secondsLeft / 86400);
+  const hours = Math.floor((secondsLeft % 86400) / 3600);
+  const left = days > 0 ? `${days}d ${hours}h left` : `${hours}h left`;
+  return `Must settle by ${when} (${left}).`;
+}
