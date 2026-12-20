@@ -6,3 +6,12 @@ dist/
 *.secret
 keys/
 deployment-keys.json
+video/audio/
+video/frames/
+video/qa-frames/
+video/narration.wav
+video/compose.py
+video/assemble.py
+video/narrate.py
+video/clips/
+__pycache__/

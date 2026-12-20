@@ -3,6 +3,13 @@
 Contest: Stellar Hacks Full Orbit on DoraHacks.
 Deadline: 29 Dec 2026 20:00 UTC, 30 Dec 2026 03:00 WIB.
 Criteria: Working product 30, Innovation 25, Market fit 25, Code quality 20.
+Rules consequences: judges clone, build and run the project and check it on
+chain; an unconfirmed claim counts as not done; a tie goes to the higher
+Working product score; public repository required; testnet or mainnet
+contract ID or transaction hash required; run instructions or a live link
+required; video optional; only submission-period work counts; the
+repository at the deadline is judged; one prize per project. Every feature
+is valued per criterion in the README feature table, not added for count.
 Prize pool: 10,000 dollars in XLM across the top 10 projects.
 
 ## Phases
@@ -20,9 +27,9 @@ Prize pool: 10,000 dollars in XLM across the top 10 projects.
 - [x] Browser QA at 390px and desktop with screenshots
 - [x] Live demo deployed outside GitHub on Cloudflare Workers
 - [x] README proof table and judging highlights
-- [ ] Demo video with narration
-- [ ] Public repository push
-- [ ] Submission form checked live for editability and organizer questions
+- [x] Demo video with narration: video/fareline-demo.mp4, 1920x1080, 66 seconds, frame QA passed
+- [x] Public repository push: github.com/andiPangeranm142/fareline
+- [x] Submission form checked live: Logo, Name, Vision, Description, Telegram primary contact, Backup contact; no lock warning shown, no explicit edit promise
 - [ ] Submission sent only on the builder explicit instruction
 
 ## Proof anchors

@@ -112,6 +112,23 @@ Contract rules that carry the product:
 | Market fit, 25 | Built for the places fares actually fail: tunnels, stadiums, rural routes, event gates with dead signal. Operators keep fixed pricing and per-gate books. Passengers need no signal at the gate and no card network. Beachhead and pricing notes in [docs/market.md](docs/market.md). |
 | Code quality, 20 | Two small contracts with one job each, 21 contract tests including forged signature, tamper, replay, cap and atomicity cases, 9 slip logic tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, chain and UI modules. |
 
+### Feature value by criterion
+
+Rules shape the build: judges clone, build and run the project and check it
+on chain, an unconfirmed claim counts as not done, and a tie goes to the
+higher Working product score. So every feature below exists to be run and
+checked, not to lengthen a feature list. Work is from the submission period
+and the repository at the deadline is what gets judged.
+
+| Feature | Working 30 | Innovation 25 | Market 25 | Code 20 |
+|---|---|---|---|---|
+| Lock funds, device key, caps in the vault | Judge locks real testnet funds in one click | Caps become enforceable fare rules | Operator risk bound is known before gates open | Checked arithmetic, typed errors, attack tests |
+| Offline slip signing and gate verification with network cut | Judge proves ACCEPT with no network in the app | Fare, zone, gate and expiry bound in one signature | Works in tunnels, stadiums and rural routes | One canonical message shared by app and contract |
+| Local replay rejection plus vault nullifier | Judge replays a slip and watches both layers reject | Double-spend bound stated and enforced, not hidden | Operators can price residual race risk | Atomic batch, no nullifier consumed on failure |
+| Batch settlement to muxed W payout per gate | Judge settles and opens the explorer transaction | CAP-84 muxed contract addresses in a real fare flow | Per-gate books match operator accounting | Permissionless settlement, immutable payout |
+| Operator reconciliation from chain totals | Judge loads totals that match settled slips | Reconciliation from transfer events and vault state | Shift-end closing without spreadsheets | Read paths separated from write paths |
+| Limits stop with runnable attacks | Judge runs tamper and replay against the real vault | Honest risk pricing instead of offline magic claims | Trust story an operator can evaluate | Threat model documented in docs/limits.md |
+
 ## Repository layout
 
 - `contracts/fare-vault` - vault, passes, routes, gates, batch settlement
