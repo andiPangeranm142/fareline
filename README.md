@@ -177,6 +177,13 @@ and the repository at the deadline is what gets judged.
 - `app/scripts/qa.mjs` - browser QA with screenshots
 - `docs/` - limits, market notes, proof record, screenshots
 
+## Interface
+
+The demo is styled as a departure board gate: signal yellow field, ink
+signage type, vermilion punch accents, square perforated ticket panels with
+hard shadows, and the route line as navigation. No dark dashboard, no
+gradient. Mobile first, with the one-screen judge trial as the first stop.
+
 ## Limits
 
 Read [docs/limits.md](docs/limits.md) before judging the offline claim. In

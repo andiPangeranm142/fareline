@@ -106,6 +106,7 @@ function render() {
       </div>
       <h1 class="headline">The gate has no signal. <mark>The fare still clears.</mark></h1>
       <p class="lede">A passenger locks funds in a Soroban vault and signs fare slips offline. The gate verifies each slip with no network, queues it, and settles the batch on chain to a muxed address per gate. The guarantee is locked funds plus hard caps, stated plainly on the Limits stop.</p>
+      <div class="route-ticker" aria-hidden="true"><span>LOCK&nbsp;&nbsp;●&nbsp;&nbsp;SIGN OFFLINE&nbsp;&nbsp;●&nbsp;&nbsp;VERIFY AT GATE&nbsp;&nbsp;●&nbsp;&nbsp;SETTLE ON STELLAR&nbsp;&nbsp;●&nbsp;&nbsp;LOCK&nbsp;&nbsp;●&nbsp;&nbsp;SIGN OFFLINE&nbsp;&nbsp;●&nbsp;&nbsp;VERIFY AT GATE&nbsp;&nbsp;●&nbsp;&nbsp;SETTLE ON STELLAR&nbsp;&nbsp;●&nbsp;&nbsp;</span></div>
       <nav class="route-line" role="tablist" aria-label="FareLine roles">
         ${[['trial', 'Trial'], ['passenger', 'Passenger'], ['gate', 'Gate'], ['operator', 'Operator'], ['pilot', 'Pilot'], ['limits', 'Limits']]
           .map(([id, label], i) => `<button class="station" role="tab" data-tab="${id}" aria-selected="${i === 0}"><span class="dot"></span>${label}</button>`).join('')}
