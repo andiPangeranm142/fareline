@@ -1,7 +1,6 @@
 # FareLine market notes and operator pilot plan
 
-Status, stated first so nothing below reads as traction: FareLine has no
-customer, no signed pilot and no real passengers yet. The working product
+Status, stated first so nothing below reads as traction: FareLine has one real outside operator/user run (Maskur, desktop two browser profiles, docs/outside-tester.md), but no customer, no signed pilot, no venue operator in live operations and no real passengers yet. The working product
 is a Stellar testnet demo. This document is the plan for earning the first
 operator pilot, with every price and target labelled as an assumption or a
 pilot target, not a result.

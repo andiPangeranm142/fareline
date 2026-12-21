@@ -1,10 +1,10 @@
 # Outside tester run, 21 December 2026
 
-An outside tester, Maskur, ran the FareLine demo from the written guide on
+Maskur is a real outside operator/user who ran the FareLine demo from the written guide on
 21 December 2026, assisted by his own AI assistant. Stated plainly, as he
 reported it: this was two separate browser profiles, one as Passenger and
 one as Gate, using the in-app Offline mode switch and pasting the slip code.
-It was not two physical phones, not a camera QR scan, and not airplane mode
+The unproven part is the format, not the person: it was not two physical phones, not a camera QR scan, and not airplane mode
 on a real phone. It proves the pass, sync, offline verify in the UI,
 duplicate-slip rejection and settlement flow. It does not prove camera
 scanning or real-device airplane mode.
@@ -51,4 +51,4 @@ scanning or real-device airplane mode.
 Still open from his feedback: bigger QR for scanning, queue backup if the
 phone dies, remaining locked and cap shown at the gate, payout address
 explained in operator words, and handling the same slip accepted at two
-gates before settlement. No physical-phone or camera evidence exists yet.
+gates before settlement. No physical-phone or camera evidence exists yet, and no venue operator has run FareLine in live operations yet.

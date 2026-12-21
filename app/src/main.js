@@ -362,7 +362,7 @@ function pilotPanel() {
   <div class="card honest">
     <span class="step-tag">Operator pilot</span>
     <h2>How FareLine earns its first operator</h2>
-    <p>Status first, so nothing here reads as traction: FareLine has no customer, no signed pilot and no real passengers yet. This stop is the plan for the first pilot. Every price is labelled an assumption and every metric is a target set before the pilot, not a result.</p>
+    <p>Status first, so nothing here reads as traction: One real outside operator has run FareLine on desktop (two browser profiles); FareLine still has no customer, no signed pilot, no venue operator in live operations and no real passengers yet. This stop is the plan for the first pilot. Every price is labelled an assumption and every metric is a target set before the pilot, not a result.</p>
     <p class="muted">Each path starts in shadow mode beside the existing cash or QR lane. The operator risks staff time, not the gate, and can stop at any point.</p>
   </div>
   <div class="pilot-grid">
