@@ -4,7 +4,7 @@
 // Run: node app/scripts/e2e.mjs   (from the repo root, after npm install in app/)
 import * as S from '@stellar/stellar-sdk';
 import assert from 'node:assert/strict';
-import { args, config, fundWithFriendbot, invoke, payoutStrkey, simulate } from '../src/stellar.js';
+import { args, config, ensureUsdc, fundWithFriendbot, invoke, payoutStrkey, simulate } from '../src/stellar.js';
 import { decodeSlipCode, encodeSlipCode, signSlip, verifySlipOffline } from '../src/slip.js';
 
 const passenger = S.Keypair.random();
@@ -14,6 +14,8 @@ await fundWithFriendbot(passenger.publicKey());
 await fundWithFriendbot(gateAccount.publicKey());
 console.log('funded fresh passenger and gate accounts');
 
+const swap = await ensureUsdc(passenger, 50_000_000n);
+console.log('passenger USDC ready', swap);
 const expiry = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
 const opened = await invoke(passenger, config.vaultContract, 'open_pass', [
   args.address(passenger.publicKey()),
@@ -21,7 +23,7 @@ const opened = await invoke(passenger, config.vaultContract, 'open_pass', [
   args.i128(50_000_000n), args.i128(20_000_000n), args.i128(50_000_000n), args.u64(expiry)
 ]);
 const passId = Number(opened.value);
-console.log('pass', passId, 'locked 5 XLM, tx', opened.hash);
+console.log('pass', passId, 'locked 5 USDC, tx', opened.hash);
 
 // Gate syncs the pass while online, exactly like the web app.
 const onChain = await simulate(gateAccount.publicKey(), config.vaultContract, 'get_pass', [args.u64(passId)]);

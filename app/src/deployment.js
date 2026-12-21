@@ -1,13 +1,17 @@
-// Testnet deployment addresses and proof transactions. Written by app/scripts/deploy.mjs.
+// Testnet deployment addresses and proof transactions. The live demo runs
+// on the Circle testnet USDC vault; the earlier XLM deployment is archived
+// in docs/proof-xlm.json. Proof record: docs/stablecoin-proof.json.
 export default {
   "network": "testnet",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "horizonUrl": "https://horizon-testnet.stellar.org",
-  "vaultContract": "CDT6L3P7I7P5FMW4SWKDOGWR7HAAXCXAAB7CO4PTKY3FYIJKNFJUPYLE",
-  "merchantContract": "CD3D65VJXVNZEMFPYTNYX7TASEZF6EDLIVZGLT33QGI3CO2BYNXCTJET",
-  "tokenContract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-  "tokenLabel": "XLM (testnet)",
-  "operator": "GCD55KCXLHR6LZV7KAXO57MGLG4HZL2DTRIET7GCDOQMC22ONBILXR7T",
+  "vaultContract": "CBXUPACZYFMW4UFAOV6B6D4KQFXNT3SOVGMSHTLBNVE3ITS4H53ZPLQT",
+  "merchantContract": "CA6BYLRJGOGGWWKSUZIJGZG33ZV3HC35WRL3CWU24LBD6THVEZLVV5CS",
+  "tokenContract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "tokenCode": "USDC",
+  "tokenIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "tokenLabel": "Circle USDC (Stellar testnet)",
+  "operator": "GCSDE75EDCBK74KGFG2LGV3JXXEBQMRSUYFGF24SF4YUBJWDZKRCSSYI",
   "routes": [
     {
       "id": 1,
@@ -32,34 +36,34 @@ export default {
     {
       "id": 101,
       "name": "Central Station Gate A",
-      "payout": "CD3D65VJXVNZEMFPYTNYX7TASEZF6EDLIVZGLT33QGI3CO2BYNXCTJET",
+      "payout": "CA6BYLRJGOGGWWKSUZIJGZG33ZV3HC35WRL3CWU24LBD6THVEZLVV5CS",
       "muxId": 101
     },
     {
       "id": 102,
       "name": "Stadium Gate 4",
-      "payout": "CD3D65VJXVNZEMFPYTNYX7TASEZF6EDLIVZGLT33QGI3CO2BYNXCTJET",
+      "payout": "CA6BYLRJGOGGWWKSUZIJGZG33ZV3HC35WRL3CWU24LBD6THVEZLVV5CS",
       "muxId": 102
     }
   ],
   "proof": {
-    "merchantUploadTx": "a3df8c0fb7ec5bc8fec67087017dc9b0858717f954a3ab597460eaa57b634eb5",
-    "merchantDeployTx": "605058b87d8da9e654ca4dfa4f37553f6150b0f6498cd11fd67a6fc94af12f4c",
-    "vaultUploadTx": "23c59a32dbd3712eeec13b93246bee5eb12e7e7026aeb39bdecc149ca88ed716",
-    "vaultDeployTx": "8fddadf4f4a405f626f9704552f27bb349fca89a922f5813b2f3a5acc195b6f6",
+    "merchantDeployTx": "d6063a69835fab053720d854f3ea0e5234fc157f991085e71f4029aac625e198",
+    "vaultDeployTx": "5d22f5f705956b776c0beff585589f43cf39a67413b46b19ab70775335cefa02",
+    "trustlineTx": "fbf0ec04a97bd2831f3ae4652b4d5e332329f4ef132cfe3a0d6b4193d7bd4422",
+    "buyUsdcTx": "2b92d941f1d14e2f15fa49a6cb768b2764a68080773aaa2bbaca96581f7ee5ff",
     "routeTxs": {
-      "1": "99a91043018c5f812ce28ff03ff2281d564d04ed6e42c8f9f8c8a825c3dbd545",
-      "2": "00b9e5b2601170884acf18a4148527537fd91689e43869f6ba1439704202abec",
-      "3": "107c33a3db679f6e13e41351581d9c1c3d11d9b04762dadd77b30c77640a4cd6"
+      "1": "912424b3413e49abb3c2e853e45151bcca1b5ad8afcf2c2338e9f7b260fc4a40",
+      "2": "8483c4403116853e9af38100fcfcf8b9978baade64ff3f33ef178c29512b1776",
+      "3": "9414107261843e3ed1cfd842dbfa9bd85b69e6d0f1a69c1a3e9d62dc7ede59ae"
     },
     "gateTxs": {
-      "101": "93950bbb6391c7b806a778f9ca0c4e889509b5a52eb785a56fd9fc2bf55ebf49",
-      "102": "47c39debcf1cf5d05479dbc7fbc06cfe3781e16015fca3b09a6e97925531face"
+      "101": "1ccea4571cdb0ebed7f8f9c2dd598ab4938fe88a1b29955a6a63021434cf185b",
+      "102": "360ba6fb5d133f8081dac2bbdcff8ffba8223f78338dd8d17194c11c4609a82c"
     },
-    "openPassTx": "615aec21c5694721d84b2305ef0da6ac0b5cf8074daa5f6dbcb8a2e1e4cdbdfe",
+    "openPassTx": "fe342f46e4add25364453e8297029064a31e85b747e9598abcb9e3a584ee5f33",
     "proofPassId": 1,
-    "settleGate101Tx": "a29ebd0e5d02d42be1bacb30d2dbd2556c02a6f9d9fc926bdbc2717c354cb262",
-    "settleGate102Tx": "a04c00a55d4c9bfbe1d37d4ca2ea286ba831aad34f77e64e6fa8245f30fad071",
+    "settleGate101Tx": "1bd791c34a74f2470039fbd38a6c7a57bb266a6c9a216e46495cbbdcb2bd8fdb",
+    "settleGate102Tx": "3618331a1ee6f397828b7777fd2d5b602d5229b95315ecf73d5119a57922bdcf",
     "replayRejected": "Nullifier already used: this slip nonce has already settled. Replay rejected on chain.",
     "merchantBalanceStroops": "22500000",
     "totals": {

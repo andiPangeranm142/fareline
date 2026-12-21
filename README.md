@@ -26,6 +26,10 @@ cd app && npm install && npm run dev
 
 Then open the printed local address. The demo creates its own Friendbot
 funded testnet accounts in the browser, so no wallet or keys are needed.
+Fares lock in Circle testnet USDC: before a pass opens, the app adds a
+USDC trustline if needed and swaps 10 test XLM for at least 6 USDC on the
+Stellar DEX testnet order book, and stops with an honest error if the swap
+fails. Test XLM only pays fees and funds that swap.
 Production build: `npm run build`. Tests: `npm test` in `app/`, and
 `cargo test` at the repo root for the contracts.
 
@@ -33,40 +37,56 @@ Judge path, one screen: open the live demo and press **Run the full trial**
 on the Trial stop. It funds demo accounts, locks a pass, signs a slip, syncs
 the gate, cuts the network, verifies offline while a counter proves
 **0 network attempts** (fetch and XHR both counted), shows the slip
-must-settle-by deadline, then settles on chain with the transaction link.
-The Passenger, Gate and Operator stops run the same flow manually; the gate
-queue shows a must-settle-by clock per slip (slip expiry plus the 7 day
-vault settlement grace) with the earliest deadline called out. The Pilot
+must-settle-by deadline, settles on chain with the transaction link, then
+runs a five attack tour against the settled slip: chain replay, tampered
+fare, wrong gate, expired slip and over-cap, each rejected by a named rule
+with the offline attacks counted at 0 network attempts. The Passenger, Gate
+and Operator stops run the same flow manually; the gate queue shows a
+must-settle-by clock per slip (slip expiry plus the 7 day vault settlement
+grace), the gate registry shows its sync age with a stale warning after 15
+minutes, and every settled slip leaves a receipt with its transaction link
+in the Gate and Operator trails. The Operator stop also exports the shift
+as CSV, checks the live vault invariant (settled against locked and caps)
+from chain, and issues operator-funded event passes for attendee device
+keys. Demo keys can optionally be PIN encrypted in the browser. The Pilot
 stop shows the operator pilot plan, and the Limits stop runs tamper and
 chain replay attacks.
 
 ## Proof
 
 Everything below is on Stellar testnet and can be checked in the explorer.
-Full machine readable record: [docs/proof.json](docs/proof.json).
+Full machine readable record: [docs/proof.json](docs/proof.json), with the
+stablecoin record in [docs/stablecoin-proof.json](docs/stablecoin-proof.json)
+and the write-up in [docs/stablecoin.md](docs/stablecoin.md). The earlier
+testnet XLM deployment is historical, archived in
+[docs/proof-xlm.json](docs/proof-xlm.json).
 
 | Claim | Evidence |
 |---|---|
-| Fare vault contract deployed | [`CDT6L3P7I7P5FMW4SWKDOGWR7HAAXCXAAB7CO4PTKY3FYIJKNFJUPYLE`](https://stellar.expert/explorer/testnet/contract/CDT6L3P7I7P5FMW4SWKDOGWR7HAAXCXAAB7CO4PTKY3FYIJKNFJUPYLE), deploy tx [`8fddadf4...`](https://stellar.expert/explorer/testnet/tx/8fddadf4f4a405f626f9704552f27bb349fca89a922f5813b2f3a5acc195b6f6) |
-| Merchant contract behind the W payout addresses | [`CD3D65VJXVNZEMFPYTNYX7TASEZF6EDLIVZGLT33QGI3CO2BYNXCTJET`](https://stellar.expert/explorer/testnet/contract/CD3D65VJXVNZEMFPYTNYX7TASEZF6EDLIVZGLT33QGI3CO2BYNXCTJET), deploy tx [`605058b8...`](https://stellar.expert/explorer/testnet/tx/605058b87d8da9e654ca4dfa4f37553f6150b0f6498cd11fd67a6fc94af12f4c) |
-| Gate 101 payout is a muxed contract address | `WD3D65VJXVNZEMFPYTNYX7TASEZF6EDLIVZGLT33QGI3CO2BYNXCSAAAAAAAAAAAMUS2K` (merchant contract, mux id 101) |
-| Routes and gates registered with immutable fare and payout | Route txs `99a91043...`, `00b9e5b2...`, `107c33a3...`; gate txs `93950bbb...`, `47c39deb...` in docs/proof.json |
-| Passenger locked 5 XLM and opened pass 1 | tx [`615aec21...`](https://stellar.expert/explorer/testnet/tx/615aec21c5694721d84b2305ef0da6ac0b5cf8074daa5f6dbcb8a2e1e4cdbdfe) |
-| Two offline slips settled in one batch to gate 101 W address | tx [`a29ebd0e...`](https://stellar.expert/explorer/testnet/tx/a29ebd0e5d02d42be1bacb30d2dbd2556c02a6f9d9fc926bdbc2717c354cb262), total 1 XLM |
-| Stadium shuttle slip settled to gate 102 W address | tx [`a04c00a5...`](https://stellar.expert/explorer/testnet/tx/a04c00a55d4c9bfbe1d37d4ca2ea286ba831aad34f77e64e6fa8245f30fad071), total 1.25 XLM |
+| Fare vault contract deployed (Circle testnet USDC) | [`CBXUPACZYFMW4UFAOV6B6D4KQFXNT3SOVGMSHTLBNVE3ITS4H53ZPLQT`](https://stellar.expert/explorer/testnet/contract/CBXUPACZYFMW4UFAOV6B6D4KQFXNT3SOVGMSHTLBNVE3ITS4H53ZPLQT), deploy tx [`5d22f5f7...`](https://stellar.expert/explorer/testnet/tx/5d22f5f705956b776c0beff585589f43cf39a67413b46b19ab70775335cefa02) |
+| Merchant contract behind the W payout addresses | [`CA6BYLRJGOGGWWKSUZIJGZG33ZV3HC35WRL3CWU24LBD6THVEZLVV5CS`](https://stellar.expert/explorer/testnet/contract/CA6BYLRJGOGGWWKSUZIJGZG33ZV3HC35WRL3CWU24LBD6THVEZLVV5CS), deploy tx [`d6063a69...`](https://stellar.expert/explorer/testnet/tx/d6063a69835fab053720d854f3ea0e5234fc157f991085e71f4029aac625e198) |
+| Gate 101 payout is a muxed contract address | `WA6BYLRJGOGGWWKSUZIJGZG33ZV3HC35WRL3CWU24LBD6THVEZLVUAAAAAAAAAAAMUYAG` (merchant contract, mux id 101) |
+| Routes and gates registered with immutable fare and payout | City Loop 0.50 USDC, Airport Express 2.00 USDC, Stadium Shuttle 1.25 USDC. Route txs `912424b3...`, `8483c440...`, `94141072...`; gate txs `1ccea457...`, `360ba6fb...` in docs/proof.json |
+| Passenger bought Circle testnet USDC on the DEX | Trustline tx [`fbf0ec04...`](https://stellar.expert/explorer/testnet/tx/fbf0ec04a97bd2831f3ae4652b4d5e332329f4ef132cfe3a0d6b4193d7bd4422), path payment tx [`2b92d941...`](https://stellar.expert/explorer/testnet/tx/2b92d941f1d14e2f15fa49a6cb768b2764a68080773aaa2bbaca96581f7ee5ff) |
+| Passenger locked 5 USDC and opened pass 1 | tx [`fe342f46...`](https://stellar.expert/explorer/testnet/tx/fe342f46e4add25364453e8297029064a31e85b747e9598abcb9e3a584ee5f33) |
+| Two offline slips settled in one batch to gate 101 W address | tx [`1bd791c3...`](https://stellar.expert/explorer/testnet/tx/1bd791c34a74f2470039fbd38a6c7a57bb266a6c9a216e46495cbbdcb2bd8fdb), total 1.00 USDC |
+| Stadium shuttle slip settled to gate 102 W address | tx [`3618331a...`](https://stellar.expert/explorer/testnet/tx/3618331a1ee6f397828b7777fd2d5b602d5229b95315ecf73d5119a57922bdcf), total 1.25 USDC |
 | Replay of a settled slip is rejected | Simulation after settlement returns the nullifier error, recorded in docs/proof.json. The Limits stop repeats this live. |
 | Contract tests, including attack cases | 21 tests pass: `cargo test` ([contracts/fare-vault/src/test.rs](contracts/fare-vault/src/test.rs)) |
-| App logic tests | 11 tests pass: `cd app && npm test` (slip logic, must-settle-by window, network-attempt counter) |
+| App logic tests | 23 tests pass: `cd app && npm test` (slip logic, seeded property tests, receipts and CSV escaping, sync freshness, invariant, PIN keystore, network-attempt counter) |
 | End-to-end demo path with fresh accounts | `node app/scripts/e2e.mjs` funds, locks, signs, verifies offline, settles, proves replay and tamper rejection |
 | Passenger and gate as separate processes | `node app/scripts/two-session/run.mjs` runs the passenger to exit, then the gate as a second process that syncs its registry from chain events, verifies the slip offline under a network guard, and settles. Recorded run and limits: [docs/two-session-proof.md](docs/two-session-proof.md) |
 | Browser QA of the production build | `node app/scripts/qa.mjs` drives the one-screen trial plus the manual flow at 390px and desktop, asserting the offline counter reads 0 and the queue clock renders, screenshots in [docs/screenshots](docs/screenshots) |
 
 Demo data note: seeded route names and gate names live in the app registry
 because names are display data. Fares, zones, gate payouts and mux ids are
-registered on chain and enforced by the vault. The demo locks testnet XLM
-through its Stellar Asset Contract. The vault takes any SEP-41 token
-address at deployment, so a stablecoin SAC is the same integration with a
-different constructor argument. No stablecoin balance is claimed here.
+registered on chain and enforced by the vault. The demo locks Circle
+testnet USDC through its Stellar Asset Contract
+`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` (issuer
+`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`), bought with
+Friendbot test XLM on the Stellar DEX. Testnet USDC has no value and no
+mainnet balance is claimed. The earlier testnet XLM deployment is
+historical and archived in docs/proof-xlm.json.
 
 ## How it works
 
@@ -115,7 +135,7 @@ Contract rules that carry the product:
 | Working product, 30 | Live demo with a complete passenger, gate and operator flow on testnet. Real lock, real offline signing and verification with the network cut in the app, real batch settlement to W addresses, real reconciliation. Proof table above, e2e script, browser QA script. |
 | Innovation, 25 | Fare vertical rules instead of general offline payments: fixed route fares, zones, gate identity, pass expiry and caps are all enforceable on chain. Muxed contract payout addresses (CAP-84, protocol 30) give per-gate reconciliation from transfer events. Honest risk pricing with runnable attack demos instead of offline double-spend claims. |
 | Market fit, 25 | Built for the places fares actually fail: tunnels, stadiums, rural routes, event gates with dead signal. Operators keep fixed pricing and per-gate books. Passengers need no signal at the gate and no card network. The Pilot stop in the app and [docs/market.md](docs/market.md) lay out three concrete pilot paths (stadium gate, campus shuttle, rural route), a two week shadow-first pilot, pricing labelled as assumption, success targets and what is not proven yet. No customer or pilot is claimed. |
-| Code quality, 20 | Two small contracts with one job each, 21 contract tests including forged signature, tamper, replay, cap and atomicity cases, 11 app logic tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, chain and UI modules. |
+| Code quality, 20 | Two small contracts with one job each, 21 contract tests including forged signature, tamper, replay, cap and atomicity cases, 23 app logic tests including seeded property tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, records, keystore, chain and UI modules. |
 
 ### Feature value by criterion
 
@@ -133,6 +153,12 @@ and the repository at the deadline is what gets judged.
 | Batch settlement to muxed W payout per gate | Judge settles and opens the explorer transaction | CAP-84 muxed contract addresses in a real fare flow | Per-gate books match operator accounting | Permissionless settlement, immutable payout |
 | Operator reconciliation from chain totals | Judge loads totals that match settled slips | Reconciliation from transfer events and vault state | Shift-end closing without spreadsheets | Read paths separated from write paths |
 | Limits stop with runnable attacks | Judge runs tamper and replay against the real vault | Honest risk pricing instead of offline magic claims | Trust story an operator can evaluate | Threat model documented in docs/limits.md |
+| Attack tour after trial settlement | Five named attacks rejected against the real settled slip, offline ones at 0 network attempts | Security claims demonstrated, not asserted | Operator sees the exact rules that protect the fare box | Same verification code path as the gate, no demo-only logic |
+| Receipt trail and shift CSV export | Every settled slip listed with explorer link, CSV downloads | Per-slip audit trail beside per-gate totals | Shift closing in the operator books, formula-injection escaped | Pure records module with unit tests |
+| Sync freshness and route sync from chain | Gate shows sync age and stale warning, route fare and active flag read from chain | Offline trust window is explicit and bounded | Staff know when a registry is too old to trust | Closed pass and inactive route rejected offline |
+| Operator-funded event pass | Organizer locks for an attendee device key with short expiry, issued passes listed | Event onboarding without attendee funding | Stadium and event gates, refund to organizer after expiry | Same vault open_pass path, no contract change |
+| Live vault invariant panel | Settled, refunded, locked and caps read from chain and checked | Invariant stated and verified in the open | Finance can verify the bound at any time | Evaluated by a tested pure function |
+| Optional PIN-encrypted keystore | Protect, lock and unlock demo keys in the browser | Honest short-PIN limits stated in the UI | Casual phone access does not expose keys | WebCrypto PBKDF2 plus AES-GCM, unit tested |
 
 ## Repository layout
 
@@ -140,8 +166,12 @@ and the repository at the deadline is what gets judged.
 - `contracts/merchant-account` - contract behind the gate W payout addresses
 - `app/src/main.js` - passenger, gate, operator and limits screens
 - `app/src/slip.js` - canonical slip, signing, offline verification
+- `app/src/records.js` - settlement receipts, shift CSV, sync freshness, vault invariant
+- `app/src/keystore.js` - optional PIN-encrypted demo key storage
 - `app/src/stellar.js` - RPC, simulation, invocation, muxed addresses
-- `app/scripts/deploy.mjs` - testnet deployment and proof flow
+- `app/scripts/stablecoin-proof.mjs` - Circle testnet USDC deployment and proof flow
+- `app/scripts/register-route2-usdc.mjs` - register the Airport Express route on the USDC vault
+- `app/scripts/deploy.mjs` - historical testnet XLM deployment and proof flow (guarded, would overwrite the USDC demo config)
 - `app/scripts/e2e.mjs` - fresh account end-to-end demo path
 - `app/scripts/two-session/` - passenger and gate as separate processes, slip code file handoff
 - `app/scripts/qa.mjs` - browser QA with screenshots

@@ -28,22 +28,33 @@ before. Payouts can only reach the gate payout registered on chain.
 | Operator admin key compromised | Admin can pause new passes only. Settlement and refund stay open, fares and payouts immutable | Nobody loses locked funds |
 | Gate owner key compromised | Payout cannot move. New gate id required for a new payout | Nobody |
 | Route creator key compromised | Fare cannot change. Route can be deactivated, which stops future settlement of its slips | Operator must watch route state; deactivation is visible on chain |
+| Closed or refunded pass at a gate | Synced registry carries the closed flag and the gate rejects offline. A gate that synced before the refund accepts until it re-syncs; stale registries are flagged after 15 minutes | Operator, only inside the stale sync window |
+| Route deactivated after slips were signed | Synced active flag rejects offline; the vault rejects on chain either way | Nobody once the gate has synced |
+| Attendee device key shared or stolen | Operator-funded event pass caps and short expiry bound the spend; unspent funds refund to the organizer | Organizer, up to issued caps |
+| PIN-encrypted keys copied | PBKDF2 plus AES-GCM slows guessing, but a short PIN can be brute forced offline. It stops casual access only | Passenger, up to pass caps; testnet demo only |
 
 ## Operator risk controls
 
 - Keep total caps close to a few days of fares per passenger.
 - Keep pass expiry short for event passes, longer for commuter passes.
 - Sync gate registries and settle batches daily. Settlement also refreshes
-  the settled total gates use for the offline cap check.
+  the settled total gates use for the offline cap check. The gate shows its
+  sync age and warns when the registry is older than 15 minutes, because
+  closed passes, route deactivation and settled totals only reach the gate
+  at sync time.
 - Price the residual race risk into the fare, the same way transit agencies
   price fare evasion today. The bound is known in advance, which is the
   point.
 
 ## What is not claimed
 
-- No mainnet deployment and no real funds. The demo is testnet XLM.
-- No stablecoin balance in the demo. The vault is token agnostic through
-  SEP-41, and the constructor token is the only change for a stablecoin SAC.
+- No mainnet deployment and no real funds. The demo locks Circle testnet
+  USDC, which has no value. Test XLM only pays fees and funds the DEX swap
+  that buys the testnet USDC before a pass opens; if that swap fails the
+  app stops with an honest error and never falls back to locking XLM.
+- The earlier testnet XLM deployment is historical and archived in
+  proof-xlm.json. A mainnet deployment would use the mainnet USDC SAC and
+  is untested with real value.
 - No passkey onboarding in this build. Demo accounts are browser generated
   testnet accounts, labelled as such in the app.
 - No hardware secure element. A stolen unlocked device key is bounded by

@@ -253,3 +253,10 @@ footer .card { background: transparent; }
 .settle-clock { display: block; margin-top: 4px; font-size: 13.5px; font-weight: 700; color: var(--muted); }
 .settle-clock.urgent { color: #9a6200; }
 .settle-clock.overdue { color: var(--reject); }
+
+/* Receipt trail, attack tour and operator panels. */
+.receipt-item { align-items: flex-start; gap: 12px; }
+.receipt-item > span:last-child { text-align: right; flex: none; }
+.attack-list .detail { overflow-wrap: anywhere; }
+#attack-tour h3, #keystore-slot h3 { margin: 18px 0 6px; }
+#issued-passes .queue-item, #operator-receipts .queue-item { overflow-wrap: anywhere; }

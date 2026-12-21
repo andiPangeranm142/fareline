@@ -137,14 +137,16 @@ trusting FareLine.
 
 - No operator has agreed to a pilot. The three paths above are the plan
   for the first conversation, not a pipeline.
-- No real passengers, real fares or real money. The demo is testnet XLM
-  with browser generated accounts.
+- No real passengers, real fares or real money. The demo locks Circle
+  testnet USDC, bought with Friendbot test XLM on the Stellar DEX, in
+  browser generated accounts. Testnet USDC has no value.
 - Gate throughput with real QR scanning in a crowd is unmeasured. The
   demo accepts pasted codes and camera scans, but no timed field test
   exists.
-- Mainnet deployment and a stablecoin balance are not done. The vault
-  takes any SEP-41 token at deployment, so a stablecoin SAC is a
-  constructor change, but that claim is untested with real value.
+- Mainnet deployment is not done. The demo vault runs on Circle testnet
+  USDC; a mainnet deployment would use the mainnet USDC SAC, and that is
+  untested with real value. The earlier testnet XLM deployment is
+  historical.
 - Passenger onboarding is not solved. There is no passkey or wallet
   connect flow in this build, and funding a pass from cash or a bank
   account is an open product question, not a feature.

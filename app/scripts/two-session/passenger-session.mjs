@@ -1,7 +1,7 @@
 // Passenger session: one standalone process, no shared memory with the gate.
 //
 // Online phase: create a fresh passenger account and a fresh device key in
-// this process only, fund the account with Friendbot, and lock 5 XLM in the
+// this process only, fund the account with Friendbot, and lock 5 Circle testnet USDC (trustline plus DEX swap of Friendbot XLM) in the
 // fare vault with open_pass. The secret keys never leave this process: they
 // are not printed and not written to disk.
 //
@@ -16,7 +16,7 @@ import * as S from '@stellar/stellar-sdk';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
-import { args, config, fundWithFriendbot, invoke, setNetworkCut } from '../../src/stellar.js';
+import { args, config, ensureUsdc, fundWithFriendbot, invoke, setNetworkCut } from '../../src/stellar.js';
 import { encodeSlipCode, signSlip } from '../../src/slip.js';
 import { installNetworkGuard } from './network-guard.mjs';
 
@@ -36,6 +36,8 @@ const device = S.Keypair.random();
 await fundWithFriendbot(passenger.publicKey());
 console.log(`[passenger pid ${process.pid}] funded ${passenger.publicKey()} via Friendbot`);
 
+const swap = await ensureUsdc(passenger, 50_000_000n);
+console.log(`[passenger pid ${process.pid}] USDC ready via trustline and DEX swap`, swap);
 const passExpiry = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
 const opened = await invoke(passenger, config.vaultContract, 'open_pass', [
   args.address(passenger.publicKey()),
@@ -43,7 +45,7 @@ const opened = await invoke(passenger, config.vaultContract, 'open_pass', [
   args.i128(50_000_000n), args.i128(20_000_000n), args.i128(50_000_000n), args.u64(passExpiry)
 ]);
 const passId = Number(opened.value);
-console.log(`[passenger pid ${process.pid}] pass ${passId} opened, 5 XLM locked, tx ${opened.hash}`);
+console.log(`[passenger pid ${process.pid}] pass ${passId} opened, 5 USDC locked, tx ${opened.hash}`);
 
 // Offline from here. The app level network cut plus the hard guard make any
 // network attempt throw, so a clean run proves signing needed no signal.

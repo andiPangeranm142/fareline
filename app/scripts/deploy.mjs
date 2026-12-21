@@ -1,3 +1,7 @@
+// HISTORICAL XLM deployment script. The live demo now runs on the Circle
+// testnet USDC vault (docs/stablecoin.md); running this would overwrite
+// app/src/deployment.js and docs/proof.json with a fresh XLM deployment,
+// so it refuses without --xlm-historical.
 // Deploy FareLine to Stellar testnet and run a full proof flow:
 // lock funds, sign slips offline, settle two gate batches to W addresses,
 // then prove replay is rejected. Secrets are written outside the repo with
@@ -14,6 +18,10 @@ const repoRoot = path.resolve(here, '../..');
 const goalRoot = path.resolve(repoRoot, '../..');
 const keysPath = path.join(goalRoot, 'hidden_files/keys/fareline-testnet.json');
 const deploymentPath = path.join(here, '../src/deployment.js');
+if (!process.argv.includes('--xlm-historical')) {
+  console.error('Refusing: this is the historical XLM deployment and would overwrite the live USDC demo config. Pass --xlm-historical to run it anyway.');
+  process.exit(1);
+}
 const XLM_SAC = S.Asset.native().contractId(S.Networks.TESTNET);
 
 if (fs.existsSync(keysPath) && !process.argv.includes('--force')) {

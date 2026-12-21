@@ -1,6 +1,7 @@
 // Browser QA against the production build: mobile and desktop screenshots,
 // console errors, horizontal overflow, and the full judge flow in the UI
-// (create accounts, lock, sign, sync, offline verify, settle, reconcile).
+// (trial with attack tour, receipts, invariant, CSV export, event pass,
+// PIN keystore, manual stops, reconcile).
 // Prerequisite: npm run build. Run: node app/scripts/qa.mjs
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -61,6 +62,7 @@ try {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     ignoreHTTPSErrors: true,
+    acceptDownloads: true,
     permissions: ['clipboard-read', 'clipboard-write']
   });
   const page = await context.newPage();
@@ -79,18 +81,33 @@ try {
   // network counter at 0, settle. No tab switching.
   check('trial is the first screen', await page.locator('#panel-trial.active').isVisible());
   await page.click('#run-trial');
-  await page.waitForFunction(() => document.querySelector('#trial-result')?.textContent.includes('Trial complete'), null, { timeout: 180000 });
+  await page.waitForFunction(() => document.querySelector('#trial-result')?.textContent.includes('Trial complete'), null, { timeout: 300000 });
   check('one-screen trial completes passenger to settlement', true);
   const counterText = await page.locator('#trial-network-counter').textContent();
   check('network counter proves 0 attempts during offline verify', counterText.includes('offline verify: 0'), counterText.trim());
   const trialText = await page.locator('#trial-steps').textContent();
   check('trial shows must-settle-by clock', trialText.includes('Must settle by'));
   check('trial settle step links the transaction', await page.locator('#trial-steps a[href*="stellar.expert"]').first().isVisible());
+  check('trial locks and settles in USDC, not XLM fares',
+    trialText.includes('locked 5 USDC') && trialText.includes('USDC to gate') && !/\d XLM/.test(trialText.replace('10 test XLM', '')), trialText.slice(0, 300));
+  const footerText = await page.locator('footer').textContent();
+  check('footer names Circle USDC token', footerText.includes('Circle USDC (Stellar testnet)'));
+  const tourText = await page.locator('#attack-tour').textContent();
+  check('attack tour rejects 5 of 5 attacks', tourText.includes('5 of 5 attacks rejected'), tourText.slice(0, 200));
+  for (const attackName of ['Replay on chain', 'Tampered fare', 'Wrong gate', 'Expired slip', 'Over-cap slip']) {
+    check(`attack tour rejected: ${attackName}`, tourText.includes(`${attackName}: REJECTED`));
+  }
+  check('offline attacks used 0 network attempts',
+    (tourText.match(/Network attempts during this attack: 0/g) ?? []).length === 4);
   await page.screenshot({ path: path.join(shotsDir, 'trial-mobile.png'), fullPage: true });
 
   // Manual stops still work after the trial: sign another slip, queue it at
   // the gate, and read the must-settle-by clock in the queue.
   await page.click('[data-tab="passenger"]');
+  await page.click('#load-balance');
+  await page.waitForFunction(() => document.querySelector('#passenger-balance')?.textContent.includes('USDC'), null, { timeout: 60000 });
+  const balanceText = await page.locator('#passenger-balance').textContent();
+  check('passenger balance shown in USDC after swap', /USDC \(Circle testnet\)/.test(balanceText), balanceText.trim());
   await page.click('#issue-slip');
   await page.waitForSelector('.ticket', { timeout: 30000 });
   check('fare slip ticket with QR issued', await page.locator('.ticket-qr img').isVisible());
@@ -117,6 +134,29 @@ try {
   await page.screenshot({ path: path.join(shotsDir, 'settled-mobile.png'), fullPage: true });
 
   await page.click('[data-tab="operator"]');
+  const operatorReceipts = await page.locator('#operator-receipts').textContent();
+  check('operator receipt trail has settled slips with explorer links',
+    operatorReceipts.includes('City Loop') && await page.locator('#operator-receipts a[href*="stellar.expert"]').count() >= 1);
+  await page.click('#load-invariant');
+  await page.waitForFunction(() => document.querySelector('#invariant-slot')?.textContent.includes('Invariant holds'), null, { timeout: 90000 });
+  check('live vault invariant holds for demo pass', true);
+  const downloadPromise = page.waitForEvent('download', { timeout: 30000 });
+  await page.click('#download-csv');
+  const download = await downloadPromise;
+  const csvText = fs.readFileSync(await download.path(), 'utf8');
+  check('shift CSV downloads with receipt rows',
+    csvText.startsWith('pass_id,route_id,route_name,') && csvText.includes('City Loop'),
+    csvText.split('\r\n')[1]?.slice(0, 120));
+  await page.click('#fill-device-pubkey');
+  await page.click('#issue-event-pass');
+  await page.waitForFunction(() => document.querySelector('#issued-passes')?.textContent.includes('Issued event passes'), null, { timeout: 180000 });
+  check('operator-funded event pass issued and listed', true);
+  await page.click('[data-tab="gate"]');
+  await page.click('#sync-pass');
+  await page.waitForFunction(() => document.querySelector('#sync-status')?.textContent.includes('route fares'), null, { timeout: 120000 });
+  const syncText = await page.locator('#synced-summary').textContent();
+  check('gate sync shows freshness age', /synced \d+s ago/.test(syncText), syncText.slice(0, 200));
+  await page.click('[data-tab="operator"]');
   await page.click('#load-recon');
   await page.waitForFunction(() => document.querySelector('#recon-status')?.textContent.includes('loaded'), null, { timeout: 90000 });
   check('operator reconciliation loaded', await page.locator('#recon-slot table').isVisible());
@@ -130,6 +170,25 @@ try {
   await page.waitForFunction(() => document.querySelector('#attack-status')?.textContent.includes('rejected'), null, { timeout: 60000 });
   check('chain replay simulation rejected in UI', true);
   await page.screenshot({ path: path.join(shotsDir, 'limits-mobile.png'), fullPage: true });
+
+  // PIN keystore: protect, verify plaintext is gone, lock, wrong PIN, unlock.
+  await page.click('[data-tab="passenger"]');
+  await page.fill('#pin-new', '2468');
+  await page.click('#protect-device');
+  await page.waitForSelector('#lock-device', { timeout: 30000 });
+  const storedState = await page.evaluate(() => localStorage.getItem('fareline-demo-state-usdc-v2'));
+  check('PIN protect removes plaintext secrets from local storage',
+    !/"passengerSecret":"S/.test(storedState) && storedState.includes('PBKDF2-SHA256'));
+  await page.click('#lock-device');
+  await page.waitForSelector('#unlock-device');
+  await page.fill('#pin-unlock', '9999');
+  await page.click('#unlock-device');
+  await page.waitForFunction(() => document.querySelector('#keystore-status')?.textContent.includes('Wrong PIN'), null, { timeout: 30000 });
+  check('wrong PIN rejected in UI', true);
+  await page.fill('#pin-unlock', '2468');
+  await page.click('#unlock-device');
+  await page.waitForSelector('#lock-device', { timeout: 30000 });
+  check('correct PIN unlocks in UI', true);
 
   check('no console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 

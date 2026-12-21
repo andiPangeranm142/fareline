@@ -72,6 +72,65 @@ export async function nativeBalance(publicKey) {
   return native ? native.balance : '0';
 }
 
+// Fares are locked in Circle testnet USDC. Friendbot test XLM only pays
+// fees and funds the swap that buys the USDC on the Stellar DEX testnet
+// order book. There is no XLM fallback: if the swap fails, the caller gets
+// an honest error and no pass is opened.
+export const fareAsset = () => new S.Asset(config.tokenCode, config.tokenIssuer);
+
+function balanceStroops(balance) {
+  const [whole, fraction = ''] = String(balance).split('.');
+  return BigInt(whole) * 10_000_000n + BigInt((fraction + '0000000').slice(0, 7));
+}
+
+export async function tokenBalance(publicKey) {
+  assertOnline('Reading a balance');
+  const account = await horizon.loadAccount(publicKey);
+  const entry = account.balances.find(
+    (b) => b.asset_code === config.tokenCode && b.asset_issuer === config.tokenIssuer);
+  return {
+    balance: entry ? entry.balance : '0',
+    stroops: entry ? balanceStroops(entry.balance) : 0n,
+    hasTrustline: Boolean(entry)
+  };
+}
+
+export async function ensureUsdc(keypair, neededStroops) {
+  assertOnline('Buying Circle testnet USDC');
+  const needed = BigInt(neededStroops);
+  const before = await tokenBalance(keypair.publicKey());
+  if (before.stroops >= needed) return { swapped: false, balance: before.balance };
+  const account = await horizon.loadAccount(keypair.publicKey());
+  const builder = new S.TransactionBuilder(account, {
+    fee: S.BASE_FEE, networkPassphrase: S.Networks.TESTNET
+  });
+  if (!before.hasTrustline) builder.addOperation(S.Operation.changeTrust({ asset: fareAsset() }));
+  builder.addOperation(S.Operation.pathPaymentStrictSend({
+    sendAsset: S.Asset.native(), sendAmount: '10',
+    destination: keypair.publicKey(), destAsset: fareAsset(), destMin: '6', path: []
+  }));
+  const tx = builder.setTimeout(180).build();
+  tx.sign(keypair);
+  let hash;
+  try {
+    const sent = await horizon.submitTransaction(tx);
+    hash = sent.hash;
+  } catch (error) {
+    const codes = error?.response?.data?.extras?.result_codes;
+    const detail = codes ? JSON.stringify(codes) : (error?.message ?? String(error));
+    throw new Error(
+      `Could not swap 10 test XLM for at least 6 Circle testnet USDC on the Stellar DEX (${detail}). `
+      + 'No pass was opened and there is no XLM fallback. Wait a moment and try again.');
+  }
+  const after = await tokenBalance(keypair.publicKey());
+  if (after.stroops < needed) {
+    throw new Error(
+      `The swap landed (${hash}) but the USDC balance is ${after.balance}, still below the amount to lock. `
+      + 'No pass was opened. Lower the lock amount or try again to swap more.');
+  }
+  return { swapped: true, hash, balance: after.balance };
+}
+
 function slipToScVal(slip) {
   const entry = (key, val) => new S.xdr.ScMapEntry({
     key: S.xdr.ScVal.scvSymbol(key),
