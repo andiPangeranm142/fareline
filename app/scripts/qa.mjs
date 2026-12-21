@@ -84,7 +84,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#trial-result')?.textContent.includes('Trial complete'), null, { timeout: 300000 });
   check('one-screen trial completes passenger to settlement', true);
   const counterText = await page.locator('#trial-network-counter').textContent();
-  check('network counter proves 0 attempts during offline verify', counterText.includes('offline verify: 0'), counterText.trim());
+  check('network counter proves 0 attempts during offline verify', counterText.includes('checking that slip: 0'), counterText.trim());
   const trialText = await page.locator('#trial-steps').textContent();
   check('trial shows must-settle-by clock', trialText.includes('Must settle by'));
   check('trial settle step links the transaction', await page.locator('#trial-steps a[href*="stellar.expert"]').first().isVisible());
@@ -98,7 +98,7 @@ try {
     check(`attack tour rejected: ${attackName}`, tourText.includes(`${attackName}: REJECTED`));
   }
   check('offline attacks used 0 network attempts',
-    (tourText.match(/Network attempts during this attack: 0/g) ?? []).length === 4);
+    (tourText.match(/Internet calls during this attack: 0/g) ?? []).length === 4);
   await page.screenshot({ path: path.join(shotsDir, 'trial-mobile.png'), fullPage: true });
 
   // Manual stops still work after the trial: sign another slip, queue it at
@@ -120,13 +120,23 @@ try {
   await page.waitForSelector('.verdict.accept', { timeout: 30000 });
   check('offline gate verdict ACCEPT with network cut', true);
   const gateCounter = await page.locator('#gate-network-counter').textContent();
-  check('gate counter proves 0 attempts during offline verify', gateCounter.includes('offline verify: 0'), gateCounter.trim());
+  check('gate counter proves 0 attempts during offline verify', gateCounter.includes('checking that slip: 0'), gateCounter.trim());
   const queueText = await page.locator('#queue-slot').textContent();
   check('queue shows must-settle-by clock', queueText.includes('Must settle by') && queueText.includes('Earliest deadline'));
   await page.screenshot({ path: path.join(shotsDir, 'gate-accept-mobile.png'), fullPage: true });
+  check('slip code box cleared after ACCEPT', (await page.locator('#slip-code').inputValue()) === '');
+  check('gate setup card present with fee payer done', (await page.locator('#gate-fee-payer').textContent()).includes('Gate setup done'));
+  check('active pass target marked', (await page.locator('#synced-summary').textContent()).includes('Active pass target'));
+  check('sync pass id field starts empty, no stale default', (await page.locator('#sync-pass-id').inputValue()) === '');
+  // Replay needs the code pasted again now that ACCEPT clears the box.
+  await page.click('[data-tab="passenger"]');
+  const replayCode = await page.locator('#ticket-code').inputValue();
+  await page.click('[data-tab="gate"]');
+  await page.fill('#slip-code', replayCode);
   await page.click('#verify-slip');
   await page.waitForSelector('.verdict.reject', { timeout: 30000 });
   check('local replay verdict REJECT', true);
+  check('duplicate rejection in operator words', (await page.locator('#gate-checks').textContent()).includes('Already used here'));
   await page.click('#offline-toggle');
   await page.click('#settle-batch');
   await page.waitForFunction(() => document.querySelector('#settle-status')?.textContent.includes('Settled'), null, { timeout: 90000 });

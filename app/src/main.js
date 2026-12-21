@@ -35,7 +35,7 @@ function freshState() {
     pass: null, nextNonce: 1, lastSlip: null, lastSlipCode: null,
     queue: [], seenNullifiers: [], settled: [], receipts: [],
     lastSettledSlip: null, issuedPasses: [],
-    syncedPasses: {}, syncedRoutes: {}, customRoutes: [], customGates: [],
+    syncedPasses: {}, activeSyncedPassId: null, syncedRoutes: {}, customRoutes: [], customGates: [],
     offline: false, keystore: null, protectedPublicKeys: null
   };
 }
@@ -220,11 +220,20 @@ function passengerPanel() {
 function gatePanel() {
   return `
   <div class="card">
+    <span class="step-tag">Gate setup, do this first</span>
+    <h2>Set up this gate so it can settle</h2>
+    <p class="muted">Before anything else, this gate device needs its own free testnet account. It only pays the tiny network fee when queued slips settle later. It does not lock fare money and it does not open a pass, so a gate-only phone never has to visit the Passenger stop. Set this up while online, before syncing a pass.</p>
+    <div id="gate-fee-payer"></div>
+    <div class="btn-row"><button class="btn signal" id="create-gate-account">Set up this gate (fee payer)</button></div>
+    <div class="status" id="gate-setup-status" role="status"></div>
+  </div>
+  <div class="card">
     <span class="step-tag">Before going offline</span>
     <h2>Sync the pass registry</h2>
     <p class="muted">While the gate still has signal, it reads the passenger pass from chain: device public key, caps, expiry and closed status, plus every route fare, zone and active flag. Verification after that is fully local. Each sync is timestamped, and a registry older than 15 minutes is flagged stale at the validator.</p>
     <label class="field" for="sync-pass-id">Pass id to sync</label>
-    <input type="number" id="sync-pass-id" min="1" step="1" placeholder="Pass id from the Passenger stop">
+    <input type="number" id="sync-pass-id" min="1" step="1" placeholder="Type the pass id the passenger shows you">
+    <p class="muted small">This field starts empty on purpose. Type the exact pass id from the passenger phone, then sync. The pass you sync last becomes the active target and is marked below.</p>
     <div class="btn-row"><button class="btn ghost" id="sync-pass">Sync pass from chain</button></div>
     <div class="status" id="sync-status" role="status"></div>
     <div id="synced-summary"></div>
@@ -240,7 +249,7 @@ function gatePanel() {
         <span class="track"></span>
       </label>
     </div>
-    <div class="network-counter" id="gate-network-counter" role="status">Network attempts during offline verify: not run yet.</div>
+    <div class="network-counter" id="gate-network-counter" role="status">Internet calls while checking a slip: not checked yet. Zero will mean the gate checked it on this device, with no signal used.</div>
   </div>
   <div class="card">
     <span class="step-tag">Validator</span>
@@ -603,8 +612,6 @@ function refreshPassenger() {
       <dt>Total cap</dt><dd>${fromStroops(state.pass.totalCapStroops)} USDC</dd>
       <dt>Expires</dt><dd>${new Date(state.pass.expiry * 1000).toLocaleString()}</dd>
     </dl>`;
-    const syncInput = $('sync-pass-id');
-    if (syncInput && !syncInput.value) syncInput.value = state.pass.id;
   } else {
     passSlot.innerHTML = '<div class="empty">No pass locked yet. Lock funds to start signing slips.</div>';
   }
@@ -682,13 +689,23 @@ function refreshReceipts() {
 }
 
 function refreshGate() {
-  const synced = Object.values(state.syncedPasses);
+  const feeSlot = $('gate-fee-payer');
+  if (feeSlot) {
+    feeSlot.innerHTML = gateKp()
+      ? `<div class="status show success">Gate setup done. This device can settle queued slips and pay the small testnet fee.<br><span class="mono">${esc(gateKp().publicKey())}</span></div>`
+      : isLocked()
+        ? '<div class="status show error">Gate setup is PIN locked. Unlock the demo keys at the Passenger stop first.</div>'
+        : '<div class="status show error">Gate setup not done yet. Tap the button below now, while online. Without it, settlement will stop later.</div>';
+  }
+  const synced = Object.values(state.syncedPasses)
+    .sort((a, b) => Number(String(b.id) === String(state.activeSyncedPassId)) - Number(String(a.id) === String(state.activeSyncedPassId)));
   const slot = $('synced-summary');
   if (slot) {
     slot.innerHTML = synced.length
       ? synced.map((p) => {
         const stale = isSyncStale(p.syncedAt);
-        return `<dl class="kv"><dt>Synced pass</dt><dd>${esc(p.id)}${p.closed ? ' (closed on chain)' : ''}</dd><dt>Device key</dt><dd class="mono">${esc(p.devicePubkey)}</dd><dt>Total cap</dt><dd>${fromStroops(p.totalCapStroops)} USDC</dd><dt>Settled on chain</dt><dd>${fromStroops(p.settledStroops)} USDC</dd><dt>Registry sync</dt><dd>${p.syncedAt ? `${esc(new Date(p.syncedAt).toLocaleString())} (${esc(formatSyncAge(p.syncedAt))})` : 'time unknown'}</dd></dl>`
+        const active = String(p.id) === String(state.activeSyncedPassId);
+        return `<dl class="kv"><dt>${active ? 'Active pass target' : 'Previously synced pass'}</dt><dd><strong>Pass ${esc(p.id)}</strong>${active ? ' - slips for this pass are the ones this gate is set up for now' : ' - not the active target, sync it again to make it active'}${p.closed ? ' (closed on chain)' : ''}</dd><dt>Device key</dt><dd class="mono">${esc(p.devicePubkey)}</dd><dt>Total cap</dt><dd>${fromStroops(p.totalCapStroops)} USDC</dd><dt>Settled on chain</dt><dd>${fromStroops(p.settledStroops)} USDC</dd><dt>Registry sync</dt><dd>${p.syncedAt ? `${esc(new Date(p.syncedAt).toLocaleString())} (${esc(formatSyncAge(p.syncedAt))})` : 'time unknown'}</dd></dl>`
           + (stale ? `<div class="status show error">Stale registry warning: pass ${esc(p.id)} was ${esc(formatSyncAge(p.syncedAt))}. Caps, settled totals, closed status and route fares may have changed since. Sync again while online before trusting this gate offline.</div>` : '');
       }).join('')
       : '<div class="empty">This gate has no synced passes yet.</div>';
@@ -786,8 +803,8 @@ let lastOfflineVerifyAttempts = null;
 function renderNetworkCounters() {
   const stats = networkStats();
   const text = lastOfflineVerifyAttempts === null
-    ? 'Network attempts during offline verify: not run yet.'
-    : `Network attempts during offline verify: ${lastOfflineVerifyAttempts}. Fetch and XHR are both counted; blocked calls: ${stats.blockedAttempts}.`;
+    ? 'Internet calls while checking a slip: not checked yet. Zero will mean the gate checked it on this device, with no signal used.'
+    : `Internet calls while checking that slip: ${lastOfflineVerifyAttempts}. ${lastOfflineVerifyAttempts === 0 ? 'Zero means the check happened on this device, no signal was used.' : 'The gate reached for the internet during the check, so this was not a clean offline check.'} Calls stopped by offline mode: ${stats.blockedAttempts}.`;
   for (const id of ['gate-network-counter', 'trial-network-counter']) {
     const el = $(id);
     if (el) {
@@ -812,15 +829,25 @@ function gateContext(gateId) {
 // both paths run exactly the same product logic.
 async function ensureDemoAccounts() {
   if (isLocked()) throw new Error('Demo keys are PIN locked. Unlock them at the Passenger stop first.');
-  if (!hasAccounts()) {
-    state.passengerSecret = S.Keypair.random().secret();
-    state.gateSecret = S.Keypair.random().secret();
-    state.deviceSecret = S.Keypair.random().secret();
-    save();
-  }
+  if (!secretOf('passengerSecret')) state.passengerSecret = S.Keypair.random().secret();
+  if (!secretOf('gateSecret')) state.gateSecret = S.Keypair.random().secret();
+  if (!secretOf('deviceSecret')) state.deviceSecret = S.Keypair.random().secret();
+  save();
   const passengerHash = await fundWithFriendbot(passengerKp().publicKey());
   const gateHash = await fundWithFriendbot(gateKp().publicKey());
   return { passengerHash, gateHash };
+}
+
+// Gate-only setup: a gate phone needs a fee payer to settle, nothing else.
+// It must not be forced through the Passenger stop or lock fare money.
+async function ensureGateFeePayer() {
+  if (isLocked()) throw new Error('Demo keys are PIN locked. Unlock them at the Passenger stop first.');
+  if (!secretOf('gateSecret')) {
+    state.gateSecret = S.Keypair.random().secret();
+    save();
+  }
+  const hash = await fundWithFriendbot(gateKp().publicKey());
+  return { hash, publicKey: gateKp().publicKey() };
 }
 
 // One open_pass path for the passenger pass, the trial pass and the
@@ -897,6 +924,7 @@ async function syncPassById(passId) {
     syncedAt
   };
   const routeSync = await syncRoutesFromChain(reader);
+  state.activeSyncedPassId = passId;
   save();
   return { pass: state.syncedPasses[String(passId)], routeSync };
 }
@@ -937,7 +965,7 @@ function verifyAndQueueSlip(slip, gateId) {
 // receipt per settled slip and remembers the last settled slip so the
 // attack tour can run against a real settled slip.
 async function settleQueuedBatch() {
-  if (!gateKp()) throw new Error('Create demo accounts first so settlement has a fee payer.');
+  if (!gateKp()) throw new Error('This gate is not set up to settle yet. Tap Set up this gate (fee payer) at the top of the Gate stop first, while online. Your queued slips stay in the queue.');
   if (!state.queue.length) throw new Error('Queue is empty. Accept a slip first.');
   const gateId = Number(state.queue[0].gateId);
   const batch = state.queue.filter((slip) => Number(slip.gateId) === gateId);
@@ -1112,11 +1140,11 @@ function renderAttackTour(results, slip) {
   const rejectedCount = results.filter((r) => r.rejected).length;
   slot.innerHTML = `
     <h3>Attack tour against settled slip: pass ${esc(slip.passId)}, nonce ${esc(slip.nonce)}, ${fromStroops(slip.amountStroops)} USDC</h3>
-    <p class="muted small">${rejectedCount} of ${results.length} attacks rejected. Offline attacks ran with the network cut in this app; the counter proves each used zero network attempts. The chain replay is a vault simulation. The over-cap case simulates a gate queue already filled to the locked cap, because the real cap has headroom by design.</p>
+    <p class="muted small">${rejectedCount} of ${results.length} attacks rejected. Offline attacks ran with the network cut in this app; the counter proves each used zero internet calls. The chain replay is a vault simulation. The over-cap case simulates a gate queue already filled to the locked cap, because the real cap has headroom by design.</p>
     <ul class="checks attack-list">${results.map((r) => `
       <li><span class="check-mark ${r.rejected ? 'ok' : 'bad'}">${r.rejected ? '✓' : '×'}</span>
       <span><strong>${esc(r.name)}: ${r.rejected ? 'REJECTED' : 'NOT REJECTED'}</strong>
-      <span class="detail">Rule: ${esc(r.rule)}.${r.offline ? ` Network attempts during this attack: ${r.attempts}.` : ' Simulated on chain, no fee, no state change.'} ${esc(r.detail)}</span></span></li>`).join('')}
+      <span class="detail">Rule: ${esc(r.rule)}.${r.offline ? ` Internet calls during this attack: ${r.attempts}.` : ' Simulated on chain, no fee, no state change.'} ${esc(r.detail)}</span></span></li>`).join('')}
     </ul>`;
 }
 
@@ -1183,7 +1211,7 @@ async function runTrial(button) {
         const failed = verdict.checks.filter((c) => !c.ok).map((c) => c.label).join(', ');
         throw new Error(`Offline verification rejected the trial slip: ${failed}.`);
       }
-      setTrialStep('offline', 'done', `ACCEPT at ${esc(gate.name)} with the network cut. Network attempts during verify: <strong>${verdict.networkAttempts}</strong>. Slip queued. ${esc(formatSettlementWindow(slip))}`);
+      setTrialStep('offline', 'done', `ACCEPT at ${esc(gate.name)} with the network cut. Internet calls while checking: <strong>${verdict.networkAttempts}</strong> (zero means checked on the device, no signal used). Slip queued. ${esc(formatSettlementWindow(slip))}`);
       refreshGate();
 
       setTrialStep('settle', 'running');
@@ -1201,11 +1229,11 @@ async function runTrial(button) {
       renderAttackTour(attacks, state.lastSettledSlip);
       const rejected = attacks.filter((a) => a.rejected).length;
       setTrialStep('attacks', rejected === attacks.length ? 'done' : 'failed',
-        `${rejected} of ${attacks.length} attacks rejected by named rules. Offline attacks used 0 network attempts each; chain replay rejected by the vault nullifier in simulation.`);
+        `${rejected} of ${attacks.length} attacks rejected by named rules. Offline attacks used 0 internet calls each; chain replay rejected by the vault nullifier in simulation.`);
       refreshGate();
       // Leave the Operator invariant panel loaded with live chain state.
       loadInvariant(state.pass.id).then(renderInvariant).catch(() => {});
-      $('trial-result').innerHTML = `<div class="status show success">Trial complete on one screen: locked, signed, verified offline with ${verdict.networkAttempts} network attempts, settled on chain, and ${rejected} of ${attacks.length} attacks rejected.<br>${txLink(settled.hash)}<br>Open the Operator stop for the receipt trail, shift CSV and live vault invariant.</div>`;
+      $('trial-result').innerHTML = `<div class="status show success">Trial complete on one screen: locked, signed, verified offline with ${verdict.networkAttempts} internet calls while checking, settled on chain, and ${rejected} of ${attacks.length} attacks rejected.<br>${txLink(settled.hash)}<br>Open the Operator stop for the receipt trail, shift CSV and live vault invariant.</div>`;
     });
   } catch (error) {
     state.offline = false;
@@ -1256,7 +1284,19 @@ function bind() {
           `Demo accounts are funded on testnet.${passengerHash && passengerHash !== 'already funded' ? `<br>${txLink(passengerHash)}` : ''}${gateHash && gateHash !== 'already funded' ? `<br>${txLink(gateHash)}` : ''}`);
       });
       refreshPassenger();
+      refreshGate();
     } catch (error) { status('accounts-status', 'error', esc(error.message)); }
+  });
+
+  $('create-gate-account').addEventListener('click', async (event) => {
+    clearStatus('gate-setup-status');
+    try {
+      const { hash } = await runButton(event.currentTarget, 'Setting up this gate', ensureGateFeePayer);
+      status('gate-setup-status', 'success',
+        `Gate setup done. This device can now settle queued slips later. Next, sync the passenger pass below while you still have signal.${hash && hash !== 'already funded' ? `<br>${txLink(hash)}` : ''}`);
+      refreshGate();
+      refreshPassenger();
+    } catch (error) { status('gate-setup-status', 'error', esc(error.message)); }
   });
 
   $('open-pass').addEventListener('click', async (event) => {
@@ -1331,8 +1371,11 @@ function bind() {
       const passId = Number($('sync-pass-id').value);
       if (!Number.isInteger(passId) || passId < 1) throw new Error('Enter the pass id to sync.');
       const { pass, routeSync } = await runButton(event.currentTarget, 'Reading pass and routes from chain', () => syncPassById(passId));
+      state.activeSyncedPassId = passId;
+      save();
+      $('sync-pass-id').value = '';
       status('sync-status', 'success',
-        `Pass ${passId} synced at ${esc(new Date(pass.syncedAt).toLocaleTimeString())}${pass.closed ? ' and it is closed on chain, so its slips will be rejected offline' : ''}. ${routeSync.synced} route fares, zones and active flags synced from chain${routeSync.failed.length ? `; routes ${routeSync.failed.join(', ')} could not be read and keep their previous values` : ''}. The gate can now verify slips with no network.`);
+        `Pass ${passId} is now the active pass target on this gate, synced at ${esc(new Date(pass.syncedAt).toLocaleTimeString())}${pass.closed ? ' and it is closed on chain, so its slips will be rejected offline' : ''}. ${routeSync.synced} route fares, zones and active flags synced from chain${routeSync.failed.length ? `; routes ${routeSync.failed.join(', ')} could not be read and keep their previous values` : ''}. The gate can now verify slips with no network.`);
       refreshGate();
     } catch (error) { status('sync-status', 'error', esc(error.message)); }
   });
@@ -1362,7 +1405,8 @@ function bind() {
         : '';
       if (result.ok) {
         verdict.className = 'verdict show accept';
-        verdict.innerHTML = `<div class="big">ACCEPT</div><div class="why">${fromStroops(slip.amountStroops)} USDC fare queued for settlement. Verified ${isNetworkCut() ? 'with the network cut' : 'locally'}. Network attempts during verify: ${result.networkAttempts}. ${esc(formatSettlementWindow(slip))}${esc(staleWarning)}</div>`;
+        $('slip-code').value = '';
+        verdict.innerHTML = `<div class="big">ACCEPT</div><div class="why">${fromStroops(slip.amountStroops)} USDC fare queued for settlement. Verified ${isNetworkCut() ? 'with the network cut' : 'locally'}. Internet calls while checking: ${result.networkAttempts} (zero means checked on this device, no signal used). The slip code box has been cleared so it cannot be tapped twice. ${esc(formatSettlementWindow(slip))}${esc(staleWarning)}</div>`;
         refreshGate();
       } else {
         const failed = result.checks.filter((c) => !c.ok).map((c) => c.label).join(', ');

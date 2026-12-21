@@ -195,8 +195,10 @@ export function verifySlipOffline(rawSlip, context) {
   }
 
   const seen = new Set(context.seenNullifiers ?? []);
-  add('Nonce not seen at this gate', !seen.has(nullifierKey(slip)),
-    seen.has(nullifierKey(slip)) ? 'This exact slip was already accepted here.' : `Nonce ${slip.nonce} is fresh here.`);
+  add('This slip has not been used at this gate before', !seen.has(nullifierKey(slip)),
+    seen.has(nullifierKey(slip))
+      ? 'Already used here. This exact slip was accepted at this gate before, so it cannot be accepted again. Ask the passenger for a new slip.'
+      : 'This slip is new at this gate.');
 
   let signatureOk = false;
   if (pass?.devicePubkey) {

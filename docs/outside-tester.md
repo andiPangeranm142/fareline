@@ -1,0 +1,54 @@
+# Outside tester run, 21 December 2026
+
+An outside tester, Maskur, ran the FareLine demo from the written guide on
+21 December 2026, assisted by his own AI assistant. Stated plainly, as he
+reported it: this was two separate browser profiles, one as Passenger and
+one as Gate, using the in-app Offline mode switch and pasting the slip code.
+It was not two physical phones, not a camera QR scan, and not airplane mode
+on a real phone. It proves the pass, sync, offline verify in the UI,
+duplicate-slip rejection and settlement flow. It does not prove camera
+scanning or real-device airplane mode.
+
+## What happened
+
+- Passenger locked 5 USDC, cap per slip 2 USDC, total cap 5 USDC, pass
+  length 7 days. Pass 8 opened.
+- Gate synced Pass 8, passenger signed a City Loop zone 1 slip for 0.5 USDC
+  at Central Station Gate A (gate 101).
+- Offline verify: ACCEPT, internet calls while checking: 0, slip queued,
+  must-settle-by shown.
+- Same slip verified again: REJECT, already accepted at that gate, queue
+  still held one slip.
+- Settlement succeeded on Stellar testnet:
+  [tx e4631437...](https://stellar.expert/explorer/testnet/tx/e4631437518586db2e1477a3d2a99647a36c1b7a01f461857d2b5f9387a26ccc),
+  ledger 6369449, 21 December 2026 23:35 WIB, settle_batch for Pass 8,
+  route 1, gate 101, zone 1, nonce 1, 0.5 USDC.
+- Total time about 6 minutes, including recovering from the two traps
+  below. Ease rating from the tester: 6/10.
+
+## Criticism, and what changed because of it
+
+1. The guide never told the gate device to create demo accounts, so the
+   first settlement failed for lack of a fee payer, and the button lived on
+   the Passenger stop. Fixed: the Gate stop now opens with a gate setup
+   card and a "Set up this gate (fee payer)" button. It creates only the
+   gate fee-payer account, locks no fare money and opens no pass.
+2. The pass id sync field arrived prefilled with a previous pass id, the
+   first typed value was missed, the wrong pass synced, and synced passes
+   stacked with no active marker. Fixed: the field starts empty on purpose
+   and says so, syncing marks that pass as the active pass target, older
+   synced passes are labelled previously synced, and the field clears after
+   a successful sync.
+3. The accepted slip code stayed in the box, inviting a second tap, and the
+   duplicate rejection spoke developer language. Fixed: the slip code box
+   clears on ACCEPT, and the duplicate check now reads "This slip has not
+   been used at this gate before" with "Already used here" guidance.
+4. Fetch, XHR and network-attempt wording meant nothing to a gate operator.
+   Fixed: the counter now reads "Internet calls while checking that slip"
+   and explains that zero means the check happened on the device with no
+   signal used.
+
+Still open from his feedback: bigger QR for scanning, queue backup if the
+phone dies, remaining locked and cap shown at the gate, payout address
+explained in operator words, and handling the same slip accepted at two
+gates before settlement. No physical-phone or camera evidence exists yet.

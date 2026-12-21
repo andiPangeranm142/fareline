@@ -60,7 +60,7 @@ test('replay at same gate fails nonce check', () => {
   const slip = signSlip(device, fields);
   const result = verifySlipOffline(slip, ctx({ seenNullifiers: ['7:1'] }));
   assert.equal(result.ok, false);
-  assert.equal(result.checks.find((c) => c.label.startsWith('Nonce')).ok, false);
+  assert.equal(result.checks.find((c) => c.label.includes('not been used at this gate')).ok, false);
 });
 
 test('wrong gate, expired slip and zone mismatch fail', () => {
