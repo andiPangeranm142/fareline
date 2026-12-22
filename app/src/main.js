@@ -100,13 +100,12 @@ function render() {
         </div>
         <div>
           <div class="brand-name">FareLine</div>
-          <div class="brand-sub">Offline fares for transport and events, settled on Stellar</div>
+          <div class="brand-sub">Offline fares, settled on Stellar</div>
         </div>
         <div class="network-badge">Testnet demo</div>
       </div>
       <h1 class="headline">The gate has no signal. <mark>The fare still clears.</mark></h1>
-      <p class="lede">A passenger locks funds in a Soroban vault and signs fare slips offline. The gate verifies each slip with no network, queues it, and settles the batch on chain to a muxed address per gate. The guarantee is locked funds plus hard caps, stated plainly on the Limits stop.</p>
-      <div class="route-ticker" aria-hidden="true"><span>LOCK&nbsp;&nbsp;●&nbsp;&nbsp;SIGN OFFLINE&nbsp;&nbsp;●&nbsp;&nbsp;VERIFY AT GATE&nbsp;&nbsp;●&nbsp;&nbsp;SETTLE ON STELLAR&nbsp;&nbsp;●&nbsp;&nbsp;LOCK&nbsp;&nbsp;●&nbsp;&nbsp;SIGN OFFLINE&nbsp;&nbsp;●&nbsp;&nbsp;VERIFY AT GATE&nbsp;&nbsp;●&nbsp;&nbsp;SETTLE ON STELLAR&nbsp;&nbsp;●&nbsp;&nbsp;</span></div>
+      <p class="lede">Lock funds in a Soroban vault, sign fare slips offline, settle in batches to a muxed address per gate. The guarantee is locked funds plus hard caps.</p>
       <nav class="route-line" role="tablist" aria-label="FareLine roles">
         ${[['trial', 'Trial'], ['passenger', 'Passenger'], ['gate', 'Gate'], ['operator', 'Operator'], ['pilot', 'Pilot'], ['limits', 'Limits']]
           .map(([id, label], i) => `<button class="station" role="tab" data-tab="${id}" aria-selected="${i === 0}"><span class="dot"></span>${label}</button>`).join('')}
@@ -124,7 +123,7 @@ function render() {
   </main>
   <footer>
     <div class="card">
-      <p><strong>Testnet only.</strong> Demo accounts are created in your browser and funded by Friendbot with test XLM that has no value. Fares lock in Circle testnet USDC: before a pass opens, the app adds a USDC trustline if needed and swaps 10 test XLM for at least 6 USDC on the Stellar DEX, and it stops with an honest error if that swap fails. Test XLM itself only pays fees and funds the swap. Secrets stay in this browser local storage, optionally PIN encrypted. Never use these accounts on mainnet.</p>
+      <p><strong>Testnet only.</strong> Accounts are created in your browser and funded by Friendbot. Before a pass opens, the app adds a USDC trustline if needed and swaps 10 test XLM for at least 6 Circle testnet USDC on the DEX, stopping with an error if the swap fails. Secrets stay in this browser, optionally PIN encrypted. Never use these accounts on mainnet.</p>
       <p>Vault contract <a href="${explorerContract(config.vaultContract)}" target="_blank" rel="noreferrer" class="mono">${esc(config.vaultContract)}</a><br>
       Merchant contract <a href="${explorerContract(config.merchantContract)}" target="_blank" rel="noreferrer" class="mono">${esc(config.merchantContract)}</a><br>
       Token ${esc(config.tokenLabel)} <span class="mono">${esc(config.tokenContract)}</span></p>
@@ -146,7 +145,7 @@ function trialPanel() {
   <div class="card trial-card">
     <span class="step-tag">Judge trial, one screen</span>
     <h2>Passenger to gate to settlement, without switching stops</h2>
-    <p class="muted">One guided run on Stellar testnet: fund demo accounts, lock a pass, sign a slip, sync the gate, cut the network, verify offline with a live network-attempt counter, then settle on chain. Every step below reports what actually happened, including the transaction link.</p>
+    <p class="muted">One guided testnet run, with the transaction link at each on-chain step.</p>
     <ol class="trial-steps" id="trial-steps">
       <li data-step="accounts"><span class="trial-dot"></span><div><strong>Fund demo accounts</strong><span class="trial-detail">Friendbot test XLM for fees and the USDC swap, no wallet needed.</span></div></li>
       <li data-step="lock"><span class="trial-dot"></span><div><strong>Lock fare funds</strong><span class="trial-detail">Soroban vault pass with device key and hard caps.</span></div></li>
@@ -154,7 +153,7 @@ function trialPanel() {
       <li data-step="sync"><span class="trial-dot"></span><div><strong>Sync gate registry</strong><span class="trial-detail">Gate reads the pass from chain while it still has signal.</span></div></li>
       <li data-step="offline"><span class="trial-dot"></span><div><strong>Verify offline</strong><span class="trial-detail">Network cut in this app. Attempt counter must stay at 0.</span></div></li>
       <li data-step="settle"><span class="trial-dot"></span><div><strong>Settle on chain</strong><span class="trial-detail">Batch pays the gate muxed address, nonce burned.</span></div></li>
-      <li data-step="attacks"><span class="trial-dot"></span><div><strong>Attack tour</strong><span class="trial-detail">Five named attacks against the settled slip: chain replay, tampered fare, wrong gate, expired slip, over-cap. Each must be rejected by a named rule.</span></div></li>
+      <li data-step="attacks"><span class="trial-dot"></span><div><strong>Attack tour</strong><span class="trial-detail">Chain replay, tampered fare, wrong gate, expired slip, over-cap. Each must be rejected by a named rule.</span></div></li>
     </ol>
     <div class="network-counter" id="trial-network-counter" role="status">Network attempts during offline verify: not run yet.</div>
     <div class="btn-row">
@@ -164,7 +163,7 @@ function trialPanel() {
     <div class="status" id="trial-status" role="status"></div>
     <div id="trial-result"></div>
     <div id="attack-tour"></div>
-    <p class="muted small">Prefer manual control? The Passenger, Gate and Operator stops run the same flow step by step.</p>
+    <p class="muted small">Manual control: Passenger, Gate and Operator stops.</p>
   </div>`;
 }
 
@@ -173,7 +172,7 @@ function passengerPanel() {
   <div class="card">
     <span class="step-tag">Step 1</span>
     <h2>Create a funded testnet passenger account</h2>
-    <p class="muted">One click creates a passenger account, a gate account for later settlement, and a separate device signing key. Friendbot funds both accounts with test XLM for fees and the USDC swap. Fares themselves lock in Circle testnet USDC.</p>
+    <p class="muted">Creates passenger and gate accounts plus a device signing key. Friendbot funds fees and the USDC swap.</p>
     <div id="passenger-account"></div>
     <div class="btn-row"><button class="btn signal" id="create-accounts">Create and fund demo accounts</button></div>
     <div class="status" id="accounts-status" role="status"></div>
@@ -182,7 +181,7 @@ function passengerPanel() {
   <div class="card">
     <span class="step-tag">Step 2</span>
     <h2>Lock fare funds in the vault</h2>
-    <p class="muted">Locking registers your device public key and caps on chain. After this, signing a slip needs no network at all.</p>
+    <p class="muted">Registers your device key and caps on chain. Signing then needs no network.</p>
     <div class="grid two">
       <div><label class="field" for="lock-amount">Lock amount (USDC, Circle testnet)</label>
       <input type="number" id="lock-amount" value="5" min="0.5" step="0.5"></div>
@@ -204,7 +203,7 @@ function passengerPanel() {
   <div class="card">
     <span class="step-tag">Step 3</span>
     <h2>Sign a fare slip offline</h2>
-    <p class="muted">Pick a route and gate. The slip binds route, zone, fare, gate, nonce and expiry under your device signature. Show the QR or copy the code to the Gate stop.</p>
+    <p class="muted">The slip binds route, zone, fare, gate, nonce and expiry under your device signature.</p>
     <div class="grid two">
       <div><label class="field" for="slip-route">Route</label>
       <select id="slip-route">${routes().map((r) => `<option value="${r.id}">${esc(r.name)} - zone ${r.zone} - ${fromStroops(r.fareStroops)} USDC</option>`).join('')}</select></div>
@@ -222,7 +221,7 @@ function gatePanel() {
   <div class="card">
     <span class="step-tag">Gate setup, do this first</span>
     <h2>Set up this gate so it can settle</h2>
-    <p class="muted">Before anything else, this gate device needs its own free testnet account. It only pays the tiny network fee when queued slips settle later. It does not lock fare money and it does not open a pass, so a gate-only phone never has to visit the Passenger stop. Set this up while online, before syncing a pass.</p>
+    <p class="muted">This device needs its own testnet account to pay settlement fees. It locks no fare money and opens no pass. Set it up online, before syncing.</p>
     <div id="gate-fee-payer"></div>
     <div class="btn-row"><button class="btn signal" id="create-gate-account">Set up this gate (fee payer)</button></div>
     <div class="status" id="gate-setup-status" role="status"></div>
@@ -230,10 +229,10 @@ function gatePanel() {
   <div class="card">
     <span class="step-tag">Before going offline</span>
     <h2>Sync the pass registry</h2>
-    <p class="muted">While the gate still has signal, it reads the passenger pass from chain: device public key, caps, expiry and closed status, plus every route fare, zone and active flag. Verification after that is fully local. Each sync is timestamped, and a registry older than 15 minutes is flagged stale at the validator.</p>
+    <p class="muted">While online, read the pass (device key, caps, expiry, closed status) and route fares from chain. Verification is then local. A registry older than 15 minutes is flagged stale.</p>
     <label class="field" for="sync-pass-id">Pass id to sync</label>
     <input type="number" id="sync-pass-id" min="1" step="1" placeholder="Type the pass id the passenger shows you">
-    <p class="muted small">This field starts empty on purpose. Type the exact pass id from the passenger phone, then sync. The pass you sync last becomes the active target and is marked below.</p>
+    <p class="muted small">Starts empty on purpose: type the exact pass id from the passenger. The last synced pass becomes the active target.</p>
     <div class="btn-row"><button class="btn ghost" id="sync-pass">Sync pass from chain</button></div>
     <div class="status" id="sync-status" role="status"></div>
     <div id="synced-summary"></div>
@@ -242,14 +241,14 @@ function gatePanel() {
     <div class="switch-row">
       <div>
         <h2 style="margin:0">Offline mode</h2>
-        <p class="muted" style="margin:4px 0 0">Cut every network call in this app and prove the gate still verifies slips.</p>
+        <p class="muted" style="margin:4px 0 0">Cut every network call in this app.</p>
       </div>
       <label class="switch" aria-label="Offline mode">
         <input type="checkbox" id="offline-toggle" ${state.offline ? 'checked' : ''}>
         <span class="track"></span>
       </label>
     </div>
-    <div class="network-counter" id="gate-network-counter" role="status">Internet calls while checking a slip: not checked yet. Zero will mean the gate checked it on this device, with no signal used.</div>
+    <div class="network-counter" id="gate-network-counter" role="status">Internet calls while checking a slip: not checked yet.</div>
   </div>
   <div class="card">
     <span class="step-tag">Validator</span>
@@ -269,7 +268,7 @@ function gatePanel() {
   <div class="card">
     <span class="step-tag">Settlement</span>
     <h2>Queued slips</h2>
-    <p class="muted">Queued slips settle in one batch per gate. Anyone may submit the batch because funds can only go to the gate payout registered on chain. A replayed nonce is rejected by the vault nullifier.</p>
+    <p class="muted">One batch per gate. Anyone may submit it: funds can only reach the registered gate payout. Replayed nonces are rejected by the vault nullifier.</p>
     <div id="queue-slot"></div>
     <div class="btn-row"><button class="btn" id="settle-batch">Settle queued batch on chain</button></div>
     <div class="status" id="settle-status" role="status"></div>
@@ -282,10 +281,10 @@ function operatorPanel() {
   <div class="card">
     <span class="step-tag">Reconciliation</span>
     <h2>Fares collected per gate and route</h2>
-    <p class="muted">Totals come from the vault on chain. Payouts land in one merchant contract balance, while each gate payout address carries its mux id so every transfer event names the gate that earned it.</p>
+    <p class="muted">Vault totals from chain. Each gate payout carries its mux id, so every transfer event names the gate.</p>
     <div class="btn-row"><button class="btn signal" id="load-recon">Load reconciliation from chain</button></div>
     <div class="status" id="recon-status" role="status"></div>
-    <div id="recon-slot"><div class="empty">No reconciliation loaded yet. Load it from chain to see settled fares per gate and route.</div></div>
+    <div id="recon-slot"><div class="empty">Not loaded yet.</div></div>
   </div>
   <div class="card">
     <span class="step-tag">Vault invariant, live</span>
@@ -295,12 +294,12 @@ function operatorPanel() {
     <input type="number" id="invariant-pass-id" min="1" step="1" placeholder="Demo pass id">
     <div class="btn-row"><button class="btn signal" id="load-invariant">Check invariant from chain</button></div>
     <div class="status" id="invariant-status" role="status"></div>
-    <div id="invariant-slot"><div class="empty">No invariant check loaded yet. It reads the pass from the vault and compares settled, refunded, locked and total cap.</div></div>
+    <div id="invariant-slot"><div class="empty">Not loaded yet.</div></div>
   </div>
   <div class="card">
     <span class="step-tag">Receipt trail</span>
     <h2>Every settled slip, with its transaction</h2>
-    <p class="muted">One receipt per settled slip from this browser: accepted at the gate, settled on chain, route and gate by name. Export the shift as CSV for the operator books. Names in the export are escaped so a crafted route name cannot run as a spreadsheet formula.</p>
+    <p class="muted">One receipt per settled slip from this browser, with its transaction. CSV names are formula-escaped.</p>
     <div id="operator-receipts"></div>
     <div class="btn-row"><button class="btn ghost" id="download-csv">Download shift CSV</button></div>
     <div class="status" id="csv-status" role="status"></div>
@@ -335,7 +334,7 @@ function operatorPanel() {
   <div class="card">
     <span class="step-tag">Network setup</span>
     <h2>Register a route or gate</h2>
-    <p class="muted">Route fares and gate payouts are immutable once registered, so slips signed offline can never be repriced or redirected. A new price or payout means a new id. Registration uses your demo gate account.</p>
+    <p class="muted">Fares and payouts are immutable once registered: offline slips cannot be repriced or redirected. A new price or payout means a new id.</p>
     <div class="grid two">
       <div><label class="field" for="new-route-name">Route name (shown in this app)</label>
       <input type="text" id="new-route-name" placeholder="Night Bus"></div>
@@ -351,7 +350,7 @@ function operatorPanel() {
       <div><label class="field" for="new-gate-mux">Mux id for payout</label>
       <input type="number" id="new-gate-mux" value="201" min="1" step="1"></div>
     </div>
-    <p class="muted small">The new gate payout base is your demo gate account, so its payout address is a muxed M address. Seeded gates pay the merchant contract through W addresses.</p>
+    <p class="muted small">New gates pay your demo gate account via a muxed M address. Seeded gates pay the merchant contract via W addresses.</p>
     <div class="btn-row"><button class="btn ghost" id="register-gate">Register gate</button></div>
     <div class="status" id="operator-status" role="status"></div>
   </div>`;
@@ -362,8 +361,8 @@ function pilotPanel() {
   <div class="card honest">
     <span class="step-tag">Operator pilot</span>
     <h2>How FareLine earns its first operator</h2>
-    <p>Status first, so nothing here reads as traction: One real outside operator has run FareLine on desktop (two browser profiles); FareLine still has no customer, no signed pilot, no venue operator in live operations and no real passengers yet. This stop is the plan for the first pilot. Every price is labelled an assumption and every metric is a target set before the pilot, not a result.</p>
-    <p class="muted">Each path starts in shadow mode beside the existing cash or QR lane. The operator risks staff time, not the gate, and can stop at any point.</p>
+    <p>One real outside operator has run FareLine on desktop (two browser profiles, not two phones). No customer, signed pilot, live venue operator or real passengers yet. Prices are assumptions; metrics are pre-pilot targets, not results.</p>
+    <p class="muted">Each path starts in shadow mode beside the existing lane and can stop at any point.</p>
   </div>
   <div class="pilot-grid">
     <div class="card">
@@ -412,7 +411,7 @@ function pilotPanel() {
         <tr><td>Rural route fleet</td><td class="num">10 vehicles</td><td class="num">12,000</td><td class="num">$1,000</td></tr>
       </tbody>
     </table></div>
-    <p class="muted">No savings percentage is claimed, because none has been measured. The pilot review prices the fee against costs the operator already carries: cash handling, terminal rental, failed payments and manual reconciliation. If the fee does not clear that bar, the assumption is wrong and changes.</p>
+    <p class="muted">No savings percentage is claimed: none has been measured. The review prices the fee against cash handling, terminal rental, failed payments and manual reconciliation.</p>
   </div>
   <div class="card">
     <span class="step-tag">Success metrics</span>
@@ -432,10 +431,10 @@ function pilotPanel() {
   <div class="card honest">
     <h2>What is not proven yet</h2>
     <ul class="plain-list">
-      <li>No operator has agreed to a pilot. The paths above are the plan for the first conversation, not a pipeline.</li>
-      <li>No real passengers or real money. This demo locks Circle testnet USDC, bought with Friendbot test XLM on the Stellar DEX, in browser generated accounts. Testnet USDC has no value.</li>
-      <li>Gate throughput with real QR scanning in a crowd is unmeasured. No timed field test exists.</li>
-      <li>Mainnet is not deployed. The demo vault runs on Circle testnet USDC; a mainnet deployment would use the mainnet USDC SAC and is untested with real value.</li>
+      <li>No operator has agreed to a pilot.</li>
+      <li>No real passengers or real money. Testnet USDC has no value.</li>
+      <li>Crowd QR throughput is unmeasured; no timed field test exists.</li>
+      <li>Mainnet is not deployed and is untested with real value.</li>
       <li>Passenger onboarding is open: no passkey flow in this build, and funding a pass from cash or a bank account is unsolved.</li>
       <li>The offline race loss rate in the field is unknown. The bound is enforced on chain, the frequency has never been observed.</li>
       <li>Existing validator hardware has not been integrated, and fare collection regulation has not been reviewed for any specific market.</li>
@@ -473,7 +472,7 @@ function limitsPanel() {
   </div>
   <div class="card">
     <h2>Try the attacks</h2>
-    <p class="muted">These run against your real demo slip and the real testnet vault. Tamper and local replay run offline. Chain replay is a simulation, so it costs no fee and changes no state. The Trial stop also runs the full five attack tour automatically after settlement: chain replay, tampered fare, wrong gate, expired slip and over-cap, each rejected by a named rule.</p>
+    <p class="muted">Against your real demo slip and testnet vault. Tamper and local replay run offline; chain replay is a simulation (no fee, no state change).</p>
     <div class="btn-row">
       <button class="btn danger-ghost" id="attack-tamper">Tamper the fare and verify</button>
       <button class="btn danger-ghost" id="attack-replay-local">Replay slip at this gate</button>
@@ -484,8 +483,8 @@ function limitsPanel() {
   </div>
   <div class="card">
     <h2>Why a fare vertical, not general offline payments</h2>
-    <p>General offline payment tools must accept any amount to any merchant, so caps are guesswork. A fare network knows its prices in advance: fixed route fares, zones, gate identities and pass expiry are all enforceable rules. That is what makes the offline risk small enough to price, and what makes per-gate muxed reconciliation match how operators already close their books.</p>
-    <p class="muted">The demo locks Circle testnet USDC through its Stellar Asset Contract, bought with Friendbot test XLM on the Stellar DEX before a pass opens. The earlier testnet XLM deployment is historical and archived in the repository. Testnet USDC has no value and no mainnet balance is claimed.</p>
+    <p>General offline payments accept any amount to any merchant, so caps are guesswork. A fare network knows its prices in advance: fixed fares, zones, gate identities and pass expiry are enforceable rules. That prices the offline risk and matches per-gate operator books.</p>
+    <p class="muted">The earlier testnet XLM deployment is historical and archived in the repository.</p>
   </div>`;
 }
 
@@ -495,7 +494,7 @@ function refreshKeystore() {
   if (!state.keystore) {
     slot.innerHTML = hasAccounts() ? `
       <h3>Protect this device with a PIN</h3>
-      <p class="muted small">Optional. Encrypts the demo secret keys in this browser with PBKDF2 and AES-GCM, so they are not sitting in local storage as plain text. Honest limit: a short PIN can be brute forced offline by anyone who copies the encrypted data, so this stops casual access, not a determined attacker. Pass, queue and receipt data stays readable. Testnet only either way.</p>
+      <p class="muted small">Optional PBKDF2 + AES-GCM encryption of demo keys. A short PIN can be brute forced offline: this stops casual access only. Pass, queue and receipt data stays readable.</p>
       <label class="field" for="pin-new">PIN (4 to 12 digits)</label>
       <input type="password" id="pin-new" inputmode="numeric" autocomplete="off" placeholder="PIN">
       <div class="btn-row"><button class="btn ghost" id="protect-device">Protect this device</button></div>
@@ -503,7 +502,7 @@ function refreshKeystore() {
   } else if (isLocked()) {
     slot.innerHTML = `
       <h3>Demo keys are PIN locked</h3>
-      <p class="muted small">The secret keys in this browser are encrypted. Enter the PIN to unlock them for this session. Nothing can sign or settle while locked.</p>
+      <p class="muted small">Enter the PIN to unlock for this session. Nothing can sign or settle while locked.</p>
       <label class="field" for="pin-unlock">PIN</label>
       <input type="password" id="pin-unlock" inputmode="numeric" autocomplete="off" placeholder="PIN">
       <div class="btn-row"><button class="btn signal" id="unlock-device">Unlock</button></div>
@@ -511,7 +510,7 @@ function refreshKeystore() {
   } else {
     slot.innerHTML = `
       <h3>PIN protection is on and unlocked for this session</h3>
-      <p class="muted small">Secrets exist only in memory right now. Lock before handing the phone over, or remove PIN protection to go back to plain local storage.</p>
+      <p class="muted small">Secrets are in memory only. Lock before handing the phone over.</p>
       <div class="btn-row">
         <button class="btn ghost" id="lock-device">Lock now</button>
         <button class="btn danger-ghost" id="remove-protection">Remove PIN protection</button>
@@ -613,7 +612,7 @@ function refreshPassenger() {
       <dt>Expires</dt><dd>${new Date(state.pass.expiry * 1000).toLocaleString()}</dd>
     </dl>`;
   } else {
-    passSlot.innerHTML = '<div class="empty">No pass locked yet. Lock funds to start signing slips.</div>';
+    passSlot.innerHTML = '<div class="empty">No pass locked yet.</div>';
   }
   if (state.lastSlipCode) showTicket(state.lastSlip, state.lastSlipCode);
   refreshKeystore();
@@ -631,7 +630,7 @@ async function showTicket(slip, code) {
     <div class="ticket-head"><span>${esc(route?.name ?? `Route ${slip.routeId}`)} - zone ${esc(slip.zone)}</span><span class="fare">${fromStroops(slip.amountStroops)} USDC</span></div>
     <div class="ticket-body">
       <div class="ticket-qr">${qr ? `<img src="${qr}" alt="QR code carrying the signed fare slip">` : '<p class="muted">QR could not be drawn. Use the slip code.</p>'}
-      <p class="small muted">Gate scans or pastes this code. No signal needed.</p></div>
+      <p class="small muted">Gate scans or pastes this code.</p></div>
       <dl class="kv">
         <dt>Pass</dt><dd>${esc(slip.passId)}</dd>
         <dt>Gate</dt><dd>${esc(gate?.name ?? slip.gateId)}</dd>
@@ -670,7 +669,7 @@ async function showTicket(slip, code) {
 function receiptsHtml(limit = 20) {
   const receipts = state.receipts ?? [];
   if (!receipts.length) {
-    return '<div class="empty">No settled slip receipts yet in this browser. Settle a batch and each slip leaves a receipt here with its transaction link.</div>';
+    return '<div class="empty">No receipts yet. Settle a batch first.</div>';
   }
   const total = receipts.reduce((sum, r) => sum + BigInt(r.amountStroops), 0n);
   return `<p><strong>${receipts.length} receipt${receipts.length === 1 ? '' : 's'}, ${fromStroops(total)} USDC settled from this browser.</strong></p>`
@@ -692,10 +691,10 @@ function refreshGate() {
   const feeSlot = $('gate-fee-payer');
   if (feeSlot) {
     feeSlot.innerHTML = gateKp()
-      ? `<div class="status show success">Gate setup done. This device can settle queued slips and pay the small testnet fee.<br><span class="mono">${esc(gateKp().publicKey())}</span></div>`
+      ? `<div class="status show success">Gate setup done.<br><span class="mono">${esc(gateKp().publicKey())}</span></div>`
       : isLocked()
         ? '<div class="status show error">Gate setup is PIN locked. Unlock the demo keys at the Passenger stop first.</div>'
-        : '<div class="status show error">Gate setup not done yet. Tap the button below now, while online. Without it, settlement will stop later.</div>';
+        : '<div class="status show error">Gate setup not done yet. Tap below while online, or settlement will stop later.</div>';
   }
   const synced = Object.values(state.syncedPasses)
     .sort((a, b) => Number(String(b.id) === String(state.activeSyncedPassId)) - Number(String(a.id) === String(state.activeSyncedPassId)));
@@ -705,15 +704,15 @@ function refreshGate() {
       ? synced.map((p) => {
         const stale = isSyncStale(p.syncedAt);
         const active = String(p.id) === String(state.activeSyncedPassId);
-        return `<dl class="kv"><dt>${active ? 'Active pass target' : 'Previously synced pass'}</dt><dd><strong>Pass ${esc(p.id)}</strong>${active ? ' - slips for this pass are the ones this gate is set up for now' : ' - not the active target, sync it again to make it active'}${p.closed ? ' (closed on chain)' : ''}</dd><dt>Device key</dt><dd class="mono">${esc(p.devicePubkey)}</dd><dt>Total cap</dt><dd>${fromStroops(p.totalCapStroops)} USDC</dd><dt>Settled on chain</dt><dd>${fromStroops(p.settledStroops)} USDC</dd><dt>Registry sync</dt><dd>${p.syncedAt ? `${esc(new Date(p.syncedAt).toLocaleString())} (${esc(formatSyncAge(p.syncedAt))})` : 'time unknown'}</dd></dl>`
-          + (stale ? `<div class="status show error">Stale registry warning: pass ${esc(p.id)} was ${esc(formatSyncAge(p.syncedAt))}. Caps, settled totals, closed status and route fares may have changed since. Sync again while online before trusting this gate offline.</div>` : '');
+        return `<dl class="kv"><dt>${active ? 'Active pass target' : 'Previously synced pass'}</dt><dd><strong>Pass ${esc(p.id)}</strong>${active ? '' : ' - sync again to make it active'}${p.closed ? ' (closed on chain)' : ''}</dd><dt>Device key</dt><dd class="mono">${esc(p.devicePubkey)}</dd><dt>Total cap</dt><dd>${fromStroops(p.totalCapStroops)} USDC</dd><dt>Settled on chain</dt><dd>${fromStroops(p.settledStroops)} USDC</dd><dt>Registry sync</dt><dd>${p.syncedAt ? `${esc(new Date(p.syncedAt).toLocaleString())} (${esc(formatSyncAge(p.syncedAt))})` : 'time unknown'}</dd></dl>`
+          + (stale ? `<div class="status show error">Stale registry: pass ${esc(p.id)} was ${esc(formatSyncAge(p.syncedAt))}. Sync again while online before trusting this gate offline.</div>` : '');
       }).join('')
       : '<div class="empty">This gate has no synced passes yet.</div>';
   }
   const queueSlot = $('queue-slot');
   if (queueSlot) {
     if (!state.queue.length) {
-      queueSlot.innerHTML = '<div class="empty">Queue is empty. Accept a slip at the validator and it will wait here for settlement.</div>';
+      queueSlot.innerHTML = '<div class="empty">Queue is empty.</div>';
     } else {
       const total = state.queue.reduce((sum, s) => sum + BigInt(s.amountStroops), 0n);
       const earliest = [...state.queue].sort((a, b) => mustSettleBy(a) - mustSettleBy(b))[0];
@@ -745,10 +744,10 @@ function refreshIssuedPasses() {
     ? '<h3>Issued event passes</h3>' + issued.map((p) => `
       <div class="queue-item">
         <span><strong>Pass ${esc(p.id)}</strong> for device <span class="mono">${esc(p.devicePubkey.slice(0, 12))}...</span><br>
-        <span class="small muted">Locked ${fromStroops(p.lockedStroops)} USDC, cap per slip ${fromStroops(p.capPerSlipStroops)}, total cap ${fromStroops(p.totalCapStroops)}, expires ${esc(new Date(p.expiry * 1000).toLocaleString())}. Give the attendee this pass id; the gate syncs it before going offline.</span></span>
+        <span class="small muted">Locked ${fromStroops(p.lockedStroops)} USDC, cap per slip ${fromStroops(p.capPerSlipStroops)}, total cap ${fromStroops(p.totalCapStroops)}, expires ${esc(new Date(p.expiry * 1000).toLocaleString())}. Give the attendee this pass id.</span></span>
         <span>${txLink(p.txHash)}<br><button class="btn ghost" data-use-pass="${esc(p.id)}">Use as my pass in this browser</button></span>
       </div>`).join('')
-    : '<div class="empty">No event passes issued from this browser yet.</div>';
+    : '<div class="empty">No event passes issued yet.</div>';
   slot.querySelectorAll('[data-use-pass]').forEach((button) => {
     button.addEventListener('click', () => {
       const issued = (state.issuedPasses ?? []).find((p) => String(p.id) === button.dataset.usePass);
@@ -803,7 +802,7 @@ let lastOfflineVerifyAttempts = null;
 function renderNetworkCounters() {
   const stats = networkStats();
   const text = lastOfflineVerifyAttempts === null
-    ? 'Internet calls while checking a slip: not checked yet. Zero will mean the gate checked it on this device, with no signal used.'
+    ? 'Internet calls while checking a slip: not checked yet.'
     : `Internet calls while checking that slip: ${lastOfflineVerifyAttempts}. ${lastOfflineVerifyAttempts === 0 ? 'Zero means the check happened on this device, no signal was used.' : 'The gate reached for the internet during the check, so this was not a clean offline check.'} Calls stopped by offline mode: ${stats.blockedAttempts}.`;
   for (const id of ['gate-network-counter', 'trial-network-counter']) {
     const el = $(id);
@@ -1140,7 +1139,7 @@ function renderAttackTour(results, slip) {
   const rejectedCount = results.filter((r) => r.rejected).length;
   slot.innerHTML = `
     <h3>Attack tour against settled slip: pass ${esc(slip.passId)}, nonce ${esc(slip.nonce)}, ${fromStroops(slip.amountStroops)} USDC</h3>
-    <p class="muted small">${rejectedCount} of ${results.length} attacks rejected. Offline attacks ran with the network cut in this app; the counter proves each used zero internet calls. The chain replay is a vault simulation. The over-cap case simulates a gate queue already filled to the locked cap, because the real cap has headroom by design.</p>
+    <p class="muted small">${rejectedCount} of ${results.length} attacks rejected. Chain replay is a vault simulation. Over-cap simulates a queue already filled to the locked cap, because the real cap has headroom by design.</p>
     <ul class="checks attack-list">${results.map((r) => `
       <li><span class="check-mark ${r.rejected ? 'ok' : 'bad'}">${r.rejected ? '✓' : '×'}</span>
       <span><strong>${esc(r.name)}: ${r.rejected ? 'REJECTED' : 'NOT REJECTED'}</strong>
@@ -1211,7 +1210,7 @@ async function runTrial(button) {
         const failed = verdict.checks.filter((c) => !c.ok).map((c) => c.label).join(', ');
         throw new Error(`Offline verification rejected the trial slip: ${failed}.`);
       }
-      setTrialStep('offline', 'done', `ACCEPT at ${esc(gate.name)} with the network cut. Internet calls while checking: <strong>${verdict.networkAttempts}</strong> (zero means checked on the device, no signal used). Slip queued. ${esc(formatSettlementWindow(slip))}`);
+      setTrialStep('offline', 'done', `ACCEPT at ${esc(gate.name)} with the network cut. Internet calls while checking: <strong>${verdict.networkAttempts}</strong>. Slip queued. ${esc(formatSettlementWindow(slip))}`);
       refreshGate();
 
       setTrialStep('settle', 'running');
@@ -1221,7 +1220,7 @@ async function runTrial(button) {
       $('offline-banner').hidden = true;
       if (toggle) toggle.checked = false;
       const settled = await settleQueuedBatch();
-      setTrialStep('settle', 'done', `Settled ${settled.batch.length} slip for ${fromStroops(settled.total)} USDC to gate ${esc(settled.gate.id)} muxed payout. Receipt recorded in the Gate and Operator trails. ${txLink(settled.hash)}`);
+      setTrialStep('settle', 'done', `Settled ${settled.batch.length} slip for ${fromStroops(settled.total)} USDC to gate ${esc(settled.gate.id)} muxed payout. ${txLink(settled.hash)}`);
       refreshGate();
 
       setTrialStep('attacks', 'running');
@@ -1233,7 +1232,7 @@ async function runTrial(button) {
       refreshGate();
       // Leave the Operator invariant panel loaded with live chain state.
       loadInvariant(state.pass.id).then(renderInvariant).catch(() => {});
-      $('trial-result').innerHTML = `<div class="status show success">Trial complete on one screen: locked, signed, verified offline with ${verdict.networkAttempts} internet calls while checking, settled on chain, and ${rejected} of ${attacks.length} attacks rejected.<br>${txLink(settled.hash)}<br>Open the Operator stop for the receipt trail, shift CSV and live vault invariant.</div>`;
+      $('trial-result').innerHTML = `<div class="status show success">Trial complete: verified offline with ${verdict.networkAttempts} internet calls while checking, settled on chain, ${rejected} of ${attacks.length} attacks rejected.<br>${txLink(settled.hash)}</div>`;
     });
   } catch (error) {
     state.offline = false;
@@ -1244,7 +1243,7 @@ async function runTrial(button) {
     const toggle = $('offline-toggle');
     if (toggle) toggle.checked = false;
     document.querySelectorAll('#trial-steps li.running').forEach((item) => { item.className = 'failed'; });
-    status('trial-status', 'error', `${esc(error.message)} Nothing was hidden: steps above show exactly how far the trial got. Run it again to retry.`);
+    status('trial-status', 'error', `${esc(error.message)} Steps above show how far it got. Run again to retry.`);
   }
 }
 
@@ -1293,7 +1292,7 @@ function bind() {
     try {
       const { hash } = await runButton(event.currentTarget, 'Setting up this gate', ensureGateFeePayer);
       status('gate-setup-status', 'success',
-        `Gate setup done. This device can now settle queued slips later. Next, sync the passenger pass below while you still have signal.${hash && hash !== 'already funded' ? `<br>${txLink(hash)}` : ''}`);
+        `Gate setup done. Next, sync the passenger pass below while online.${hash && hash !== 'already funded' ? `<br>${txLink(hash)}` : ''}`);
       refreshGate();
       refreshPassenger();
     } catch (error) { status('gate-setup-status', 'error', esc(error.message)); }
@@ -1406,7 +1405,7 @@ function bind() {
       if (result.ok) {
         verdict.className = 'verdict show accept';
         $('slip-code').value = '';
-        verdict.innerHTML = `<div class="big">ACCEPT</div><div class="why">${fromStroops(slip.amountStroops)} USDC fare queued for settlement. Verified ${isNetworkCut() ? 'with the network cut' : 'locally'}. Internet calls while checking: ${result.networkAttempts} (zero means checked on this device, no signal used). The slip code box has been cleared so it cannot be tapped twice. ${esc(formatSettlementWindow(slip))}${esc(staleWarning)}</div>`;
+        verdict.innerHTML = `<div class="big">ACCEPT</div><div class="why">${fromStroops(slip.amountStroops)} USDC fare queued for settlement. Verified ${isNetworkCut() ? 'with the network cut' : 'locally'}. Internet calls while checking: ${result.networkAttempts}. ${esc(formatSettlementWindow(slip))}${esc(staleWarning)}</div>`;
         refreshGate();
       } else {
         const failed = result.checks.filter((c) => !c.ok).map((c) => c.label).join(', ');
