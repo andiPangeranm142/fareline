@@ -2,7 +2,7 @@
 
 Offline fares for transport and events, settled on Stellar.
 
-**Live demo:** https://fareline.andipangeranm142.workers.dev (Stellar testnet)
+**Live demo:** https://fareline.pages.dev (Stellar testnet). Mirror: https://fareline.andipangeranm142.workers.dev
 
 A passenger locks funds in a Soroban vault and registers a device signing key
 with hard spending caps. After that, signing a fare slip needs no network.

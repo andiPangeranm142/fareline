@@ -324,4 +324,4 @@ stated plainly, and demonstrated with runnable tamper and replay attacks.
 - Stellar Policy Pay frontend: https://github.com/Stellar-Policy-Pay/frontend
 - OrbitGuard: https://github.com/boowenchen/stellar-orbitguard
 - Tollbooth 402: https://github.com/xieyangbaba-lab/tollbooth-402
-- FareLine live demo: https://fareline.andipangeranm142.workers.dev
+- FareLine live demo: https://fareline.pages.dev

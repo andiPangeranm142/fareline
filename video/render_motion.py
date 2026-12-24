@@ -251,7 +251,7 @@ def render_frame(scene, scene_t, frame_index, total_progress):
         draw.text((text_x, y), line, font=font(BOLD, 76), fill=WHITE)
         y += 92
     if shot is None:
-        draw.text((text_x, y + 26), "Try it live: fareline.andipangeranm142.workers.dev",
+        draw.text((text_x, y + 26), "Try it live: fareline.pages.dev",
                   font=font(BOLD, 36), fill=SIGNAL)
         draw_concept_diagram(draw, min(scene_t / max(scene_duration, 0.1), 1.0))
     else:
