@@ -1,8 +1,6 @@
 import { Buffer } from 'buffer';
 window.Buffer = Buffer;
 import * as S from '@stellar/stellar-sdk';
-import QRCode from 'qrcode';
-import jsQR from 'jsqr';
 import '@fontsource/inter-tight/400.css';
 import '@fontsource/inter-tight/700.css';
 import '@fontsource/inter-tight/800.css';
@@ -24,6 +22,20 @@ import {
 } from './records.js';
 import { parseQueueBackup, serializeQueueBackup } from './queue-backup.js';
 import { decryptSecrets, encryptSecrets } from './keystore.js';
+
+// QR libraries load on demand so the first paint does not wait for them:
+// qrcode only when a ticket is drawn, jsQR only when camera scanning needs
+// the fallback decoder. Both are cached after the first load.
+let qrCodeModule = null;
+async function loadQrCode() {
+  if (!qrCodeModule) qrCodeModule = (await import('qrcode')).default;
+  return qrCodeModule;
+}
+let jsQrModule = null;
+async function loadJsQr() {
+  if (!jsQrModule) jsQrModule = (await import('jsqr')).default;
+  return jsQrModule;
+}
 
 const STORE_KEY = 'fareline-demo-state-usdc-v2';
 const $ = (id) => document.getElementById(id);
@@ -637,7 +649,7 @@ async function showTicket(slip, code) {
   const route = routeById(slip.routeId);
   const gate = gateById(slip.gateId);
   let qr = '';
-  try { qr = await QRCode.toDataURL(code, { width: 360, margin: 1 }); } catch { qr = ''; }
+  try { qr = await (await loadQrCode()).toDataURL(code, { width: 360, margin: 1 }); } catch { qr = ''; }
   slot.innerHTML = `
   <div class="ticket" aria-label="Fare slip ticket">
     <div class="ticket-head"><span>${esc(route?.name ?? `Route ${slip.routeId}`)} - zone ${esc(slip.zone)}</span><span class="fare">${fromStroops(slip.amountStroops)} USDC</span></div>
@@ -687,7 +699,7 @@ async function showTicket(slip, code) {
 async function showLargeQr(slip, code) {
   document.querySelector('.qr-overlay')?.remove();
   let qr = '';
-  try { qr = await QRCode.toDataURL(code, { width: 1024, margin: 2 }); } catch { qr = ''; }
+  try { qr = await (await loadQrCode()).toDataURL(code, { width: 1024, margin: 2 }); } catch { qr = ''; }
   const route = routeById(slip.routeId);
   const gate = gateById(slip.gateId);
   const overlay = document.createElement('div');
@@ -1549,6 +1561,7 @@ function bind() {
       status('gate-status', 'info', detector
         ? 'Camera is on. Point it at the passenger QR code.'
         : 'Camera is on with the fallback QR decoder. Point it at the passenger QR code.');
+      const jsQR = detector ? null : await loadJsQr();
       const canvas = document.createElement('canvas');
       const deadline = Date.now() + 30000;
       let found = null;
@@ -1782,3 +1795,8 @@ function bind() {
 }
 
 render();
+// Warm the QR drawing chunk after first paint while online, so signing a
+// slip offline later still draws its QR. The scan fallback decoder stays
+// unloaded until a scan actually needs it.
+if ('requestIdleCallback' in window) requestIdleCallback(() => { loadQrCode().catch(() => {}); });
+else setTimeout(() => { loadQrCode().catch(() => {}); }, 2000);

@@ -5,9 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="FareLine is an offline fare wallet for transport and events on Stellar. Lock funds on chain, sign fare slips offline, settle in batches to muxed gate addresses." />
   <title>FareLine - Offline fares on Stellar</title>
+  <style>
+    body { margin: 0; background: #fff8e1; color: #141310; font-family: system-ui, sans-serif; }
+    .boot { min-height: 100dvh; display: grid; place-content: center; gap: 14px; text-align: center; padding: 24px; box-sizing: border-box; }
+    .boot-name { font-size: 34px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+    .boot-name span { background: #ffd400; padding: 0 8px; }
+    .boot-bar { width: 180px; height: 8px; margin: 0 auto; border: 2px solid #141310; overflow: hidden; }
+    .boot-bar i { display: block; width: 40%; height: 100%; background: #e4572e; animation: boot-slide 1s ease-in-out infinite alternate; }
+    .boot-note { font-size: 14px; opacity: .75; }
+    @keyframes boot-slide { from { transform: translateX(-60%);} to { transform: translateX(210%);} }
+    @media (prefers-reduced-motion: reduce) { .boot-bar i { animation: none; width: 100%; } }
+  </style>
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">
+    <div class="boot" role="status" aria-label="Loading FareLine">
+      <div class="boot-name"><span>FareLine</span></div>
+      <div class="boot-bar"><i></i></div>
+      <div class="boot-note">Loading offline fares on Stellar…</div>
+    </div>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
