@@ -2,6 +2,7 @@ import { Buffer } from 'buffer';
 window.Buffer = Buffer;
 import * as S from '@stellar/stellar-sdk';
 import QRCode from 'qrcode';
+import jsQR from 'jsqr';
 import '@fontsource/inter-tight/400.css';
 import '@fontsource/inter-tight/700.css';
 import '@fontsource/inter-tight/800.css';
@@ -19,8 +20,9 @@ import {
 } from './stellar.js';
 import {
   buildReceipt, evaluatePassInvariant, formatSyncAge, INVARIANT_STATEMENT,
-  isSyncStale, mergeReceipts, receiptsToCsv
+  isSyncStale, mergeReceipts, passHeadroom, receiptsToCsv
 } from './records.js';
+import { parseQueueBackup, serializeQueueBackup } from './queue-backup.js';
 import { decryptSecrets, encryptSecrets } from './keystore.js';
 
 const STORE_KEY = 'fareline-demo-state-usdc-v2';
@@ -271,6 +273,17 @@ function gatePanel() {
     <p class="muted">One batch per gate. Anyone may submit it: funds can only reach the registered gate payout. Replayed nonces are rejected by the vault nullifier.</p>
     <div id="queue-slot"></div>
     <div class="btn-row"><button class="btn" id="settle-batch">Settle queued batch on chain</button></div>
+    <h3>Queue backup, so a dead gate phone cannot strand fares</h3>
+    <p class="muted">Export the accepted-but-unsettled slips to a JSON file and keep it with the shift records. Import it on a replacement gate: every slip is shape-checked, duplicates and already-accepted slips are skipped and reported, and slips for a synced pass are re-verified offline before they join the queue.</p>
+    <div class="btn-row">
+      <button class="btn ghost" id="export-queue">Export queue backup (JSON)</button>
+      <label class="btn ghost" for="import-queue-file">Import queue backup</label>
+      <input type="file" id="import-queue-file" accept="application/json,.json" hidden>
+    </div>
+    <div class="status" id="queue-backup-status" role="status"></div>
+    <h3>Where the money goes</h3>
+    <p class="muted">Settlement pays the registered payout address for this gate, never the person who submits the batch. Seeded gates pay the merchant contract through a W address (muxed contract) whose mux id is the gate id, so each transfer event names the gate and the operator reconciles per gate and route from chain. The payout cannot be redirected by a slip, a backup file, or the fee payer.</p>
+    <div id="gate-payout-slot"></div>
     <div class="status" id="settle-status" role="status"></div>
     <div id="settled-slot"></div>
   </div>`;
@@ -645,6 +658,7 @@ async function showTicket(slip, code) {
       <textarea id="ticket-code" readonly>${esc(code)}</textarea>
       <div class="btn-row">
         <button class="btn ghost" id="copy-slip">Copy slip code</button>
+        <button class="btn ghost" id="show-large-qr">Show large QR for the gate</button>
         <button class="btn signal" id="send-to-gate">Send to Gate stop</button>
       </div>
     </div>
@@ -658,12 +672,39 @@ async function showTicket(slip, code) {
       status('slip-status', 'info', 'Clipboard was blocked. The slip code is selected, copy it manually.');
     }
   });
+  $('show-large-qr').addEventListener('click', () => showLargeQr(slip, code));
   $('send-to-gate').addEventListener('click', () => {
     $('slip-code').value = code;
     $('gate-select').value = String(slip.gateId);
     switchTab('gate');
     status('gate-status', 'info', 'Slip code loaded. Turn offline mode on, then verify.');
   });
+}
+
+// Full-screen QR for the gate scan: the passenger holds one big code up,
+// nothing else on screen competes with it. Rendered at high resolution so
+// it stays sharp at full phone width.
+async function showLargeQr(slip, code) {
+  document.querySelector('.qr-overlay')?.remove();
+  let qr = '';
+  try { qr = await QRCode.toDataURL(code, { width: 1024, margin: 2 }); } catch { qr = ''; }
+  const route = routeById(slip.routeId);
+  const gate = gateById(slip.gateId);
+  const overlay = document.createElement('div');
+  overlay.className = 'qr-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-label', 'Large fare slip QR code');
+  overlay.innerHTML = `
+    <div class="qr-overlay-head">${esc(route?.name ?? `Route ${slip.routeId}`)} - ${fromStroops(slip.amountStroops)} USDC</div>
+    ${qr ? `<img class="qr-overlay-img" src="${qr}" alt="Large QR code carrying the signed fare slip">` : '<p>QR could not be drawn. Use the slip code on the ticket.</p>'}
+    <div class="qr-overlay-meta">Pass ${esc(slip.passId)} - ${esc(gate?.name ?? `Gate ${slip.gateId}`)} - nonce ${esc(slip.nonce)}<br>Expires ${esc(new Date(slip.expiry * 1000).toLocaleString())}</div>
+    <button class="btn signal qr-overlay-close" id="close-large-qr">Done, back to ticket</button>`;
+  document.body.append(overlay);
+  const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (event) => { if (event.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  overlay.querySelector('#close-large-qr').addEventListener('click', close);
+  overlay.querySelector('#close-large-qr').focus();
 }
 
 function receiptsHtml(limit = 20) {
@@ -704,7 +745,11 @@ function refreshGate() {
       ? synced.map((p) => {
         const stale = isSyncStale(p.syncedAt);
         const active = String(p.id) === String(state.activeSyncedPassId);
-        return `<dl class="kv"><dt>${active ? 'Active pass target' : 'Previously synced pass'}</dt><dd><strong>Pass ${esc(p.id)}</strong>${active ? '' : ' - sync again to make it active'}${p.closed ? ' (closed on chain)' : ''}</dd><dt>Device key</dt><dd class="mono">${esc(p.devicePubkey)}</dd><dt>Total cap</dt><dd>${fromStroops(p.totalCapStroops)} USDC</dd><dt>Settled on chain</dt><dd>${fromStroops(p.settledStroops)} USDC</dd><dt>Registry sync</dt><dd>${p.syncedAt ? `${esc(new Date(p.syncedAt).toLocaleString())} (${esc(formatSyncAge(p.syncedAt))})` : 'time unknown'}</dd></dl>`
+        const headroom = passHeadroom(p, state.queue);
+        const headroomRows = headroom
+          ? `<dt>Locked in vault</dt><dd>${fromStroops(headroom.lockedStroops)} USDC</dd><dt>Queued at this gate</dt><dd>${fromStroops(headroom.queuedStroops)} USDC</dd><dt>Remaining locked</dt><dd>${fromStroops(headroom.remainingLockedStroops)} USDC</dd><dt>Remaining total cap</dt><dd>${fromStroops(headroom.remainingCapStroops)} USDC</dd>`
+          : '<dt>Remaining locked / cap</dt><dd>Not available in this synced record. Sync the pass again while online.</dd>';
+        return `<dl class="kv"><dt>${active ? 'Active pass target' : 'Previously synced pass'}</dt><dd><strong>Pass ${esc(p.id)}</strong>${active ? '' : ' - sync again to make it active'}${p.closed ? ' (closed on chain)' : ''}</dd><dt>Device key</dt><dd class="mono">${esc(p.devicePubkey)}</dd><dt>Total cap</dt><dd>${fromStroops(p.totalCapStroops)} USDC</dd><dt>Settled on chain</dt><dd>${fromStroops(p.settledStroops)} USDC</dd>${headroomRows}<dt>Registry sync</dt><dd>${p.syncedAt ? `${esc(new Date(p.syncedAt).toLocaleString())} (${esc(formatSyncAge(p.syncedAt))})` : 'time unknown'}</dd></dl>`
           + (stale ? `<div class="status show error">Stale registry: pass ${esc(p.id)} was ${esc(formatSyncAge(p.syncedAt))}. Sync again while online before trusting this gate offline.</div>` : '');
       }).join('')
       : '<div class="empty">This gate has no synced passes yet.</div>';
@@ -732,6 +777,13 @@ function refreshGate() {
       <div class="queue-item"><span>${esc(entry.count)} slips, ${fromStroops(entry.totalStroops)} USDC to gate ${esc(entry.gateId)}</span><span>${txLink(entry.hash)}</span></div>`).join('')
       : '';
     settledSlot.innerHTML = batches + '<h3>Receipt trail</h3>' + receiptsHtml(10);
+  }
+  const payoutSlot = $('gate-payout-slot');
+  if (payoutSlot) {
+    const selected = gateById(Number($('gate-select')?.value)) ?? gates()[0];
+    let payout = 'Payout address unavailable until deployment data loads.';
+    try { payout = payoutStrkey(selected); } catch { /* keep honest message */ }
+    payoutSlot.innerHTML = `<dl class="kv"><dt>This gate</dt><dd>${esc(selected.name)} (gate ${esc(selected.id)}, mux id ${esc(selected.muxId)})</dd><dt>Registered payout</dt><dd class="mono">${esc(payout)}</dd></dl>`;
   }
   refreshReceipts();
 }
@@ -1415,37 +1467,112 @@ function bind() {
     } catch (error) { status('gate-status', 'error', esc(error.message)); }
   });
 
+  $('gate-select').addEventListener('change', () => refreshGate());
+
+  $('export-queue').addEventListener('click', () => {
+    clearStatus('queue-backup-status');
+    if (!state.queue.length) {
+      status('queue-backup-status', 'info', 'Queue is empty. Accept a slip first, then export the backup.');
+      return;
+    }
+    const blob = new Blob([serializeQueueBackup(state.queue, state.seenNullifiers)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `fareline-gate-queue-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status('queue-backup-status', 'success',
+      `Queue backup downloaded with ${state.queue.length} slip${state.queue.length === 1 ? '' : 's'}. Keep it with the shift records: it is the only copy of these unsettled fares if this phone dies.`);
+  });
+
+  $('import-queue-file').addEventListener('change', async (event) => {
+    clearStatus('queue-backup-status');
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const parsed = parseQueueBackup(await file.text(), {
+        queue: state.queue, seenNullifiers: state.seenNullifiers
+      });
+      const added = [];
+      const rejected = [...parsed.skipped.map((skip) => skip.reason)];
+      for (const slip of parsed.slips) {
+        // Re-verify against the synced registry when this gate has the pass.
+        // Without a synced pass the slip is still queued for settlement, and
+        // the vault remains the final check; that limit is stated, not hidden.
+        if (state.syncedPasses[String(slip.passId)]) {
+          const result = verifySlipOffline(slip, gateContext(slip.gateId));
+          if (!result.ok) {
+            rejected.push(`Pass ${slip.passId} nonce ${slip.nonce} failed re-verification: ${result.checks.filter((c) => !c.ok).map((c) => c.label).join(', ')}.`);
+            continue;
+          }
+        }
+        state.queue.push(slip);
+        if (!state.seenNullifiers.includes(nullifierKey(slip))) state.seenNullifiers.push(nullifierKey(slip));
+        added.push(slip);
+      }
+      for (const key of parsed.seenNullifiers) {
+        if (!state.seenNullifiers.includes(key)) state.seenNullifiers.push(key);
+      }
+      save();
+      refreshGate();
+      const unsynced = added.filter((slip) => !state.syncedPasses[String(slip.passId)]).length;
+      status('queue-backup-status', added.length ? 'success' : 'error',
+        `Imported ${added.length} slip${added.length === 1 ? '' : 's'} into the queue.${unsynced ? ` ${unsynced} belong to passes this gate has not synced, so they were shape-checked only; sync those passes while online, and the vault checks every signature and cap at settlement either way.` : ''}${rejected.length ? `<br>Skipped ${rejected.length}:<br>${rejected.map(esc).join('<br>')}` : ''}`);
+    } catch (error) { status('queue-backup-status', 'error', esc(error.message)); }
+  });
+
   $('scan-slip').addEventListener('click', async () => {
     clearStatus('gate-status');
-    if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
-      status('gate-status', 'info', 'Camera QR scanning is not available in this browser. Paste the slip code instead, it carries the same signed slip.');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      status('gate-status', 'info', 'Camera is not available in this browser. Paste the slip code instead, it carries the same signed slip.');
       return;
     }
     let stream;
+    let video;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      const video = document.createElement('video');
+      video = document.createElement('video');
       video.srcObject = stream;
       video.setAttribute('playsinline', 'true');
       video.style.cssText = 'width:100%;border-radius:12px;margin-top:12px';
       $('gate-status').after(video);
       await video.play();
-      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-      status('gate-status', 'info', 'Camera is on. Point it at the passenger QR code.');
+      // BarcodeDetector where the browser has it, jsQR frame decoding where
+      // it does not (notably iPhone Safari). Paste code stays available.
+      const detector = 'BarcodeDetector' in window
+        ? new window.BarcodeDetector({ formats: ['qr_code'] })
+        : null;
+      status('gate-status', 'info', detector
+        ? 'Camera is on. Point it at the passenger QR code.'
+        : 'Camera is on with the fallback QR decoder. Point it at the passenger QR code.');
+      const canvas = document.createElement('canvas');
       const deadline = Date.now() + 30000;
       let found = null;
       while (Date.now() < deadline && !found) {
-        const codes = await detector.detect(video);
-        if (codes.length) found = codes[0].rawValue;
-        else await new Promise((resolve) => setTimeout(resolve, 300));
+        if (detector) {
+          const codes = await detector.detect(video);
+          if (codes.length) found = codes[0].rawValue;
+        } else if (video.videoWidth > 0) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(video, 0, 0);
+          const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          found = jsQR(frame.data, frame.width, frame.height)?.data ?? null;
+        }
+        if (!found) await new Promise((resolve) => setTimeout(resolve, 300));
       }
-      video.remove();
       if (!found) throw new Error('No QR code was read in 30 seconds. Paste the slip code instead.');
       $('slip-code').value = found;
       status('gate-status', 'success', 'QR code read. Verify it at the validator.');
     } catch (error) {
       status('gate-status', 'error', esc(error.message || 'Camera access was blocked. Paste the slip code instead.'));
     } finally {
+      video?.remove();
       stream?.getTracks().forEach((track) => track.stop());
     }
   });

@@ -48,7 +48,7 @@ minutes, and every settled slip leaves a receipt with its transaction link
 in the Gate and Operator trails. The Operator stop also exports the shift
 as CSV, checks the live vault invariant (settled against locked and caps)
 from chain, and issues operator-funded event passes for attendee device
-keys. Demo keys can optionally be PIN encrypted in the browser. The Pilot
+keys. Demo keys can optionally be PIN encrypted in the browser. The gate queue exports to a JSON backup file and imports on a replacement gate with validation and duplicate skipping, the passenger ticket opens a full-screen large QR, camera scanning falls back to a local QR decoder where BarcodeDetector is unavailable, and the gate shows remaining locked balance, remaining cap and the registered payout for the selected gate. The Pilot
 stop shows the operator pilot plan, and the Limits stop runs tamper and
 chain replay attacks.
 
@@ -73,7 +73,7 @@ testnet XLM deployment is historical, archived in
 | Stadium shuttle slip settled to gate 102 W address | tx [`3618331a...`](https://stellar.expert/explorer/testnet/tx/3618331a1ee6f397828b7777fd2d5b602d5229b95315ecf73d5119a57922bdcf), total 1.25 USDC |
 | Replay of a settled slip is rejected | Simulation after settlement returns the nullifier error, recorded in docs/proof.json. The Limits stop repeats this live. |
 | Contract tests, including attack cases | 21 tests pass: `cargo test` ([contracts/fare-vault/src/test.rs](contracts/fare-vault/src/test.rs)) |
-| App logic tests | 23 tests pass: `cd app && npm test` (slip logic, seeded property tests, receipts and CSV escaping, sync freshness, invariant, PIN keystore, network-attempt counter) |
+| App logic tests | 27 tests pass: `cd app && npm test` (slip logic, seeded property tests, receipts and CSV escaping, sync freshness, invariant, PIN keystore, network-attempt counter, queue backup and pass headroom) |
 | End-to-end demo path with fresh accounts | `node app/scripts/e2e.mjs` funds, locks, signs, verifies offline, settles, proves replay and tamper rejection |
 | Passenger and gate as separate processes | `node app/scripts/two-session/run.mjs` runs the passenger to exit, then the gate as a second process that syncs its registry from chain events, verifies the slip offline under a network guard, and settles. Recorded run and limits: [docs/two-session-proof.md](docs/two-session-proof.md) |
 | Outside tester run (two browser profiles, not two phones) | Maskur, a real outside operator/user, ran the written guide himself on 21 Dec 2026: Pass 8, offline ACCEPT with 0 internet calls while checking, duplicate REJECT, settle [tx `e4631437...`](https://stellar.expert/explorer/testnet/tx/e4631437518586db2e1477a3d2a99647a36c1b7a01f461857d2b5f9387a26ccc) 0.5 USDC at gate 101, about 6 minutes, ease 6/10. His criticism and the fixes it caused: [docs/outside-tester.md](docs/outside-tester.md) |
@@ -159,6 +159,8 @@ and the repository at the deadline is what gets judged.
 | Sync freshness and route sync from chain | Gate shows sync age and stale warning, route fare and active flag read from chain | Offline trust window is explicit and bounded | Staff know when a registry is too old to trust | Closed pass and inactive route rejected offline |
 | Operator-funded event pass | Organizer locks for an attendee device key with short expiry, issued passes listed | Event onboarding without attendee funding | Stadium and event gates, refund to organizer after expiry | Same vault open_pass path, no contract change |
 | Live vault invariant panel | Settled, refunded, locked and caps read from chain and checked | Invariant stated and verified in the open | Finance can verify the bound at any time | Evaluated by a tested pure function |
+| Gate queue backup export and import | Judge exports queued slips, imports them back, duplicates skipped and reported | Unsettled fares survive a dead gate phone | Operator shift records hold the only copy that matters | Pure validated module, unit tested |
+| Large QR and fallback camera decoder | Full-screen ticket QR, jsQR decoding where BarcodeDetector is missing | Gate scanning works on browsers without native detection | Faster gate presentation, paste code still available | Same signed slip, no new trust path |
 | Optional PIN-encrypted keystore | Protect, lock and unlock demo keys in the browser | Honest short-PIN limits stated in the UI | Casual phone access does not expose keys | WebCrypto PBKDF2 plus AES-GCM, unit tested |
 
 ## Repository layout
@@ -167,7 +169,8 @@ and the repository at the deadline is what gets judged.
 - `contracts/merchant-account` - contract behind the gate W payout addresses
 - `app/src/main.js` - passenger, gate, operator and limits screens
 - `app/src/slip.js` - canonical slip, signing, offline verification
-- `app/src/records.js` - settlement receipts, shift CSV, sync freshness, vault invariant
+- `app/src/records.js` - settlement receipts, shift CSV, sync freshness, vault invariant, pass headroom
+- `app/src/queue-backup.js` - gate queue backup export and validated import
 - `app/src/keystore.js` - optional PIN-encrypted demo key storage
 - `app/src/stellar.js` - RPC, simulation, invocation, muxed addresses
 - `app/scripts/stablecoin-proof.mjs` - Circle testnet USDC deployment and proof flow

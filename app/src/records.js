@@ -168,5 +168,39 @@ export function evaluatePassInvariant(pass, localReceiptsTotalStroops = null) {
   };
 }
 
+/**
+ * What a synced pass can still honour, from the registry figures the gate
+ * read from chain plus the slips already queued on this device. Returns
+ * null when the synced record lacks the figures, so the screen can say
+ * the data is unavailable instead of inventing a number. Remaining locked
+ * and remaining cap are floored at zero for display; the vault enforces
+ * the real bound at settlement.
+ */
+export function passHeadroom(pass, queue = []) {
+  if (!pass || pass.lockedStroops === undefined || pass.totalCapStroops === undefined
+    || pass.settledStroops === undefined) {
+    return null;
+  }
+  const locked = BigInt(pass.lockedStroops);
+  const settled = BigInt(pass.settledStroops);
+  const refunded = BigInt(pass.refundedStroops ?? 0);
+  const totalCap = BigInt(pass.totalCapStroops);
+  const queued = (queue ?? [])
+    .filter((s) => String(s.passId) === String(pass.id))
+    .reduce((sum, s) => sum + BigInt(s.amountStroops), 0n);
+  const floor0 = (v) => (v < 0n ? 0n : v);
+  return {
+    lockedStroops: locked.toString(),
+    settledStroops: settled.toString(),
+    refundedStroops: refunded.toString(),
+    queuedStroops: queued.toString(),
+    totalCapStroops: totalCap.toString(),
+    capPerSlipStroops: pass.capPerSlipStroops !== undefined
+      ? BigInt(pass.capPerSlipStroops).toString() : null,
+    remainingLockedStroops: floor0(locked - settled - refunded - queued).toString(),
+    remainingCapStroops: floor0(totalCap - settled - queued).toString()
+  };
+}
+
 export const INVARIANT_STATEMENT =
   'Invariant: for every pass, settled never exceeds the total cap, and settled plus refunded never exceeds the locked balance. The vault enforces both on every settlement, so a gate can never collect more than the passenger locked.';

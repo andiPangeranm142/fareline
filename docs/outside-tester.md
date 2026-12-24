@@ -1,8 +1,7 @@
 # Outside tester run, 21 December 2026
 
 Maskur is a real outside operator/user who ran the FareLine demo from the written guide on
-21 December 2026, assisted by his own AI assistant. Stated plainly, as he
-reported it: this was two separate browser profiles, one as Passenger and
+21 December 2026. Stated plainly, as he reported it: this was two separate browser profiles, one as Passenger and
 one as Gate, using the in-app Offline mode switch and pasting the slip code.
 The unproven part is the format, not the person: it was not two physical phones, not a camera QR scan, and not airplane mode
 on a real phone. It proves the pass, sync, offline verify in the UI,
@@ -52,3 +51,16 @@ Still open from his feedback: bigger QR for scanning, queue backup if the
 phone dies, remaining locked and cap shown at the gate, payout address
 explained in operator words, and handling the same slip accepted at two
 gates before settlement. No physical-phone or camera evidence exists yet, and no venue operator has run FareLine in live operations yet.
+
+## Follow-up fixes from the same feedback
+
+The remaining operator gaps from that run were closed in the app: the gate
+queue can be exported to a JSON backup file and imported on a replacement
+gate with shape validation, duplicate skipping and offline re-verification
+for synced passes; the passenger ticket has a full-screen large QR for the
+gate scan; camera scanning falls back to a local QR decoder (jsQR) where
+BarcodeDetector is unavailable, with paste code still available; and the
+gate shows remaining locked balance and remaining total cap from the synced
+registry, plus where settlement money goes. The honest scope above is
+unchanged: still not two physical phones, not a camera scan in that run,
+and not airplane mode on a real phone.

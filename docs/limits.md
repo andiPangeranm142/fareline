@@ -37,6 +37,11 @@ before. Payouts can only reach the gate payout registered on chain.
 
 - Keep total caps close to a few days of fares per passenger.
 - Keep pass expiry short for event passes, longer for commuter passes.
+- Export the gate queue backup at shift end and after busy periods. The
+  backup file holds the accepted-but-unsettled slips; importing it on a
+  replacement gate validates every slip and skips duplicates. Treat the
+  file like cash in transit: whoever holds it can submit settlement, but
+  funds can only reach the registered gate payout.
 - Sync gate registries and settle batches daily. Settlement also refreshes
   the settled total gates use for the offline cap check. The gate shows its
   sync age and warns when the registry is older than 15 minutes, because

@@ -324,3 +324,11 @@ footer .card{box-shadow:none}
 :focus-visible{outline:4px solid var(--punch);outline-offset:3px}
 ::selection{background:var(--ink);color:var(--signal)}
 @media (hover:none){.btn:hover{transform:none;box-shadow:5px 5px 0 var(--ink)}}
+
+/* Large QR overlay and queue backup controls. */
+.qr-overlay{position:fixed;inset:0;z-index:50;background:var(--signal);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
+.qr-overlay-head{font-size:clamp(22px,6vw,34px);font-weight:900;text-transform:uppercase;letter-spacing:-.02em}
+.qr-overlay-img{width:min(92vw,70vh);height:auto;background:#fff;border:4px solid var(--ink);box-shadow:10px 10px 0 var(--ink)}
+.qr-overlay-meta{font-weight:700;font-variant-numeric:tabular-nums}
+.qr-overlay-close{min-width:min(92vw,340px)}
+label.btn{cursor:pointer}
