@@ -30,8 +30,10 @@ Fares lock in Circle testnet USDC: before a pass opens, the app adds a
 USDC trustline if needed and swaps 10 test XLM for at least 6 USDC on the
 Stellar DEX testnet order book, and stops with an honest error if the swap
 fails. Test XLM only pays fees and funds that swap.
-Production build: `npm run build`. Tests: `npm test` in `app/`, and
-`cargo test` at the repo root for the contracts.
+Production build: `npm run build`. Tests: `npm test` in `app/`. The
+contract tests need a Rust toolchain with `cargo` installed first
+(https://rustup.rs), then run `cargo test` at the repo root. The app
+and demo need only Node.js and npm.
 
 Judge path, one screen: open the live demo and press **Run the full trial**
 on the Trial stop. It funds demo accounts, locks a pass, signs a slip, syncs
@@ -136,7 +138,7 @@ Contract rules that carry the product:
 | Working product, 30 | Live demo with a complete passenger, gate and operator flow on testnet. Real lock, real offline signing and verification with the network cut in the app, real batch settlement to W addresses, real reconciliation. Proof table above, e2e script, browser QA script. |
 | Innovation, 25 | Fare vertical rules instead of general offline payments: fixed route fares, zones, gate identity, pass expiry and caps are all enforceable on chain. Muxed contract payout addresses (CAP-84, protocol 30) give per-gate reconciliation from transfer events. Honest risk pricing with runnable attack demos instead of offline double-spend claims. |
 | Market fit, 25 | Built for the places fares actually fail: tunnels, stadiums, rural routes, event gates with dead signal. Operators keep fixed pricing and per-gate books. Passengers need no signal at the gate and no card network. The Pilot stop in the app and [docs/market.md](docs/market.md) lay out three concrete pilot paths (stadium gate, campus shuttle, rural route), a two week shadow-first pilot, pricing labelled as assumption, success targets and what is not proven yet. No customer or pilot is claimed. |
-| Code quality, 20 | Two small contracts with one job each, 21 contract tests including forged signature, tamper, replay, cap and atomicity cases, 23 app logic tests including seeded property tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, records, keystore, chain and UI modules. |
+| Code quality, 20 | Two small contracts with one job each, 21 contract tests including forged signature, tamper, replay, cap and atomicity cases, 27 app logic tests including seeded property tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, records, keystore, chain and UI modules. |
 
 ### Feature value by criterion
 

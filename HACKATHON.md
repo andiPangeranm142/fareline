@@ -22,7 +22,7 @@ Prize pool: 10,000 dollars in XLM across the top 10 projects.
 - [x] Contracts: fare vault and merchant account, 21 tests with attack cases
 - [x] Testnet deployment with seeded routes, gates and proof settlements
 - [x] Frontend: three roles plus limits, offline mode, QR slips, reconciliation
-- [x] App logic tests: 23 tests (slip, seeded property, records, keystore, network counter)
+- [x] App logic tests: 27 tests (slip, seeded property, records, keystore, network counter)
 - [x] End-to-end demo path with fresh accounts
 - [x] Browser QA at 390px and desktop with screenshots
 - [x] Live demo deployed outside GitHub on Cloudflare Workers

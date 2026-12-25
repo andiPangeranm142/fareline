@@ -14,7 +14,7 @@ standing in for the QR code a passenger would show at a validator.
 |---|---|---|
 | Script | `app/scripts/two-session/passenger-session.mjs` | `app/scripts/two-session/gate-session.mjs` |
 | Keys | Fresh passenger account and device key, generated in process, never printed, never written to disk | Fresh gate account, generated in process |
-| Online phase | Friendbot funding, then `open_pass` locks 5 XLM and registers the device public key and caps | Builds its pass registry from chain data alone: scans recent `pass_opened` vault events, reads each pass with `get_pass`, confirms every route fare and the gate payout with `get_route` and `get_gate` |
+| Online phase | Friendbot funding, a USDC trustline and DEX swap, then `open_pass` locks 5 USDC and registers the device public key and caps | Builds its pass registry from chain data alone: scans recent `pass_opened` vault events, reads each pass with `get_pass`, confirms every route fare and the gate payout with `get_route` and `get_gate` |
 | Offline phase | Signs one fare slip and writes the slip code file | Reads the slip code file, decodes it, runs `verifySlipOffline` against the synced registry, and rejects a tampered copy |
 | Online phase after | None. The process has exited | `settle_batch` on Stellar testnet, then readback of totals, pass state and nullifier, plus a replay attempt |
 
@@ -39,7 +39,9 @@ both offline network attempt counts are 0.
 
 ## Recorded run, 20 December 2026
 
-One full run against the deployed testnet vault
+One full run on the earlier XLM testnet vault (the current script locks
+Circle testnet USDC in the vault named in the README). That run used
+the deployed testnet vault
 `CDT6L3P7I7P5FMW4SWKDOGWR7HAAXCXAAB7CO4PTKY3FYIJKNFJUPYLE`:
 
 | Fact | Value |
