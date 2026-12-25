@@ -35,6 +35,11 @@ before. Payouts can only reach the gate payout registered on chain.
 
 ## Operator risk controls
 
+- Back up the organizer key before issuing event passes. In the demo it
+  lives only in one browser profile with no restore flow; clearing site
+  data or losing the device loses the only key that can refund unspent
+  funds after expiry. Keep that profile until every issued pass has
+  expired and been refunded.
 - Keep total caps close to a few days of fares per passenger.
 - Keep pass expiry short for event passes, longer for commuter passes.
 - Export the gate queue backup at shift end and after busy periods. The

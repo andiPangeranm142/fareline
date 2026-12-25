@@ -186,7 +186,7 @@ function passengerPanel() {
   <div class="card">
     <span class="step-tag">Step 1</span>
     <h2>Create a funded testnet passenger account</h2>
-    <p class="muted">Creates passenger and gate accounts plus a device signing key. Friendbot funds fees and the USDC swap.</p>
+    <p class="muted">Creates passenger and gate accounts plus a device signing key. Friendbot funds fees and the USDC swap. These demo keys live only in this browser: clearing site data loses them with no restore flow, so keep this browser profile until your passes expire and refunds are done.</p>
     <div id="passenger-account"></div>
     <div class="btn-row"><button class="btn signal" id="create-accounts">Create and fund demo accounts</button></div>
     <div class="status" id="accounts-status" role="status"></div>
@@ -332,7 +332,7 @@ function operatorPanel() {
   <div class="card">
     <span class="step-tag">Event pass</span>
     <h2>Operator-funded pass for an attendee device</h2>
-    <p class="muted">The organizer locks funds for an attendee device public key with short expiry and hard caps, so the attendee signs fare slips offline without funding anything. Honest limits: the organizer account is the pass owner on chain, so unspent funds refund to the organizer after expiry; whoever holds the attendee device key can spend up to the caps; there is no identity check in this demo, so the pass id and device key must be handed over through a channel the organizer trusts.</p>
+    <p class="muted"><strong>Back up the organizer key before issuing:</strong> in this demo the organizer account key lives only in this browser. Clearing site data, switching browsers or losing this device loses the only key that can refund unspent funds after expiry, and there is no restore flow. Keep this browser profile until every issued pass has expired and been refunded. The organizer locks funds for an attendee device public key with short expiry and hard caps, so the attendee signs fare slips offline without funding anything. Honest limits: the organizer account is the pass owner on chain, so unspent funds refund to the organizer after expiry; whoever holds the attendee device key can spend up to the caps; there is no identity check in this demo, so the pass id and device key must be handed over through a channel the organizer trusts.</p>
     <div class="grid two">
       <div><label class="field" for="event-device-pubkey">Attendee device public key (G...)</label>
       <input type="text" id="event-device-pubkey" placeholder="G..." autocomplete="off" spellcheck="false"></div>

@@ -20,6 +20,10 @@ attack buttons a judge can run against a real slip and the real vault.
 
 ## Run it
 
+Prerequisites: Node.js 18 or newer with npm for the app and demo. The
+contract tests additionally need a Rust toolchain with `cargo`
+(https://rustup.rs). Nothing else is required to run the demo.
+
 ```sh
 cd app && npm install && npm run dev
 ```
@@ -30,10 +34,9 @@ Fares lock in Circle testnet USDC: before a pass opens, the app adds a
 USDC trustline if needed and swaps 10 test XLM for at least 6 USDC on the
 Stellar DEX testnet order book, and stops with an honest error if the swap
 fails. Test XLM only pays fees and funds that swap.
-Production build: `npm run build`. Tests: `npm test` in `app/`. The
-contract tests need a Rust toolchain with `cargo` installed first
-(https://rustup.rs), then run `cargo test` at the repo root. The app
-and demo need only Node.js and npm.
+Production build: `npm run build`. App tests: `npm test` in `app/`
+(27 tests). Contract tests: `cargo test` at the repo root (21 tests,
+Rust toolchain required).
 
 Judge path, one screen: open the live demo and press **Run the full trial**
 on the Trial stop. It funds demo accounts, locks a pass, signs a slip, syncs
@@ -50,7 +53,11 @@ minutes, and every settled slip leaves a receipt with its transaction link
 in the Gate and Operator trails. The Operator stop also exports the shift
 as CSV, checks the live vault invariant (settled against locked and caps)
 from chain, and issues operator-funded event passes for attendee device
-keys. Demo keys can optionally be PIN encrypted in the browser. The gate queue exports to a JSON backup file and imports on a replacement gate with validation and duplicate skipping, the passenger ticket opens a full-screen large QR, camera scanning falls back to a local QR decoder where BarcodeDetector is unavailable, and the gate shows remaining locked balance, remaining cap and the registered payout for the selected gate. The Pilot
+keys. Demo keys live only in that browser with no backup or restore
+flow: clearing site data loses the organizer key that refunds unspent
+event pass funds after expiry, so keep the browser profile until passes
+expire and refunds are done. Demo keys can optionally be PIN encrypted
+in the browser. The gate queue exports to a JSON backup file and imports on a replacement gate with validation and duplicate skipping, the passenger ticket opens a full-screen large QR, camera scanning falls back to a local QR decoder where BarcodeDetector is unavailable, and the gate shows remaining locked balance, remaining cap and the registered payout for the selected gate. The Pilot
 stop shows the operator pilot plan, and the Limits stop runs tamper and
 chain replay attacks.
 
