@@ -219,6 +219,7 @@ export function cleanContractError(text) {
     ['Error(Contract, #12)', 'Fare mismatch: slip amount does not equal the registered route fare.'],
     ['Error(Contract, #17)', 'Wrong payout destination for this gate.'],
     ['Error(Contract, #21)', 'Refund is only open after the pass expires, so gates holding slips stay covered.'],
+    ['Error(Contract, #6)', 'Pass closed: its unspent funds were refunded after expiry, so this slip cannot settle.'],
     ['Error(Contract, #8)', 'That route id is already registered with an immutable fare.'],
     ['Error(Contract, #11)', 'That gate id is already registered with an immutable payout.'],
     ['Error(Contract, #1)', 'New passes are paused by the operator. Settlement and refunds stay open.']

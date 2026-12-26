@@ -1,0 +1,74 @@
+{
+  "network": "Stellar testnet",
+  "vaultContract": "CBXUPACZYFMW4UFAOV6B6D4KQFXNT3SOVGMSHTLBNVE3ITS4H53ZPLQT",
+  "passId": 19,
+  "expiry": 1798326570,
+  "passenger": "GB5JA7C7MEV5OHCOPIODCS6JDRJFPULZTJ5UFZYWP3DRXZVMPKV74CBH",
+  "devicePubkey": "GAJUQA7DYWSIABT3377IX5PBR72H24POSVLRHGHZKAD6LFWQGVUVX4EY",
+  "gateSubmitter": "GCAYWNPNM5IFMQICGJSZINNKECZ6SLPGZSH36QSGZO2JC2YHVYBPU3PZ",
+  "lockedStroops": "20000000",
+  "route": {
+    "id": 1,
+    "name": "City Loop",
+    "fareStroops": "5000000"
+  },
+  "gate": {
+    "id": 101,
+    "name": "Central Station Gate A"
+  },
+  "openPassTx": {
+    "hash": "4814acd18ea957ca74aa104eb82fed7ea037e865d0ed9a2a09c90d8b7fe431d4",
+    "successful": true,
+    "ledger": 6460535,
+    "createdAt": "2026-12-26T23:05:35Z",
+    "feeCharged": "65433"
+  },
+  "settleSlip1Tx": {
+    "hash": "194f3b5946012eab8d6b5b026395723ea839b51004987beac8eda3281682d7ea",
+    "successful": true,
+    "ledger": 6460536,
+    "createdAt": "2026-12-26T23:05:40Z",
+    "feeCharged": "33114"
+  },
+  "settledStroops": "5000000",
+  "refundTx": {
+    "hash": "eb470113f84fa78b8cd7deee423d122fd713aad22c5e5e97d51c66af5578fc93",
+    "successful": true,
+    "ledger": 6460584,
+    "createdAt": "2026-12-26T23:09:40Z",
+    "feeCharged": "8518"
+  },
+  "refundStroops": "15000000",
+  "passengerUsdcBeforeRefund": "14.6291470",
+  "passengerUsdcAfterRefund": "16.1291470",
+  "passState": {
+    "closed": true,
+    "locked": "20000000",
+    "settled": "5000000",
+    "refunded": "15000000"
+  },
+  "gateOfflineVerdict": {
+    "ok": false,
+    "failedChecks": [
+      {
+        "label": "Pass is open, not closed or refunded",
+        "ok": false,
+        "detail": "This pass is closed on chain. Its unspent funds were refunded, so this slip cannot settle."
+      },
+      {
+        "label": "Slip has not expired",
+        "ok": false,
+        "detail": "Expires 12/26/2026, 11:09:30 PM."
+      }
+    ]
+  },
+  "vaultSimulationError": "HostError: Error(Contract, #6)",
+  "closedPassSettleAttemptTx": {
+    "hash": "5abe6eb85705beef2eb3a00ced9927f59d27d6a3677b733f17486e233e999c90",
+    "successful": false,
+    "ledger": 6460585,
+    "createdAt": "2026-12-26T23:09:45Z",
+    "feeCharged": "11224"
+  },
+  "closedPassSettleRpcStatus": "FAILED"
+}
