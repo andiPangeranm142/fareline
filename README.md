@@ -1,5 +1,7 @@
 # FareLine
 
+[![CI](https://github.com/andiPangeranm142/fareline/actions/workflows/ci.yml/badge.svg)](https://github.com/andiPangeranm142/fareline/actions/workflows/ci.yml)
+
 Offline fares for transport and events, settled on Stellar.
 
 **Live demo:** https://fareline.pages.dev (Stellar testnet). Mirror: https://fareline.andipangeranm142.workers.dev
@@ -35,7 +37,7 @@ USDC trustline if needed and swaps 10 test XLM for at least 6 USDC on the
 Stellar DEX testnet order book, and stops with an honest error if the swap
 fails. Test XLM only pays fees and funds that swap.
 Production build: `npm run build`. App tests: `npm test` in `app/`
-(27 tests). Contract tests: `cargo test` at the repo root (21 tests,
+(32 tests). Contract tests: `cargo test` at the repo root (23 tests,
 Rust toolchain required).
 
 Judge path, one screen: open the live demo and press **Run the full trial**
@@ -82,8 +84,8 @@ testnet XLM deployment is historical, archived in
 | Stadium shuttle slip settled to gate 102 W address | tx [`3618331a...`](https://stellar.expert/explorer/testnet/tx/3618331a1ee6f397828b7777fd2d5b602d5229b95315ecf73d5119a57922bdcf), total 1.25 USDC |
 | Replay of a settled slip is rejected | Simulation after settlement returns the nullifier error, recorded in docs/proof.json. The Limits stop repeats this live. |
 | Refund after expiry and closed-pass rejection | Pass 19 locked 2 USDC ([tx `4814acd1...`](https://stellar.expert/explorer/testnet/tx/4814acd18ea957ca74aa104eb82fed7ea037e865d0ed9a2a09c90d8b7fe431d4)), one 0.50 USDC slip settled ([tx `194f3b59...`](https://stellar.expert/explorer/testnet/tx/194f3b5946012eab8d6b5b026395723ea839b51004987beac8eda3281682d7ea)), the remaining 1.50 USDC refunded after expiry ([tx `eb470113...`](https://stellar.expert/explorer/testnet/tx/eb470113f84fa78b8cd7deee423d122fd713aad22c5e5e97d51c66af5578fc93)). A second slip from the closed pass was then rejected by the gate registry check and by the vault with PassClosed, landing on chain as failed [tx `5abe6eb8...`](https://stellar.expert/explorer/testnet/tx/5abe6eb85705beef2eb3a00ced9927f59d27d6a3677b733f17486e233e999c90). Record: [docs/refund-proof.json](docs/refund-proof.json), rerun with `node app/scripts/refund-proof.mjs` |
-| Contract tests, including attack cases | 21 tests pass: `cargo test` ([contracts/fare-vault/src/test.rs](contracts/fare-vault/src/test.rs)) |
-| App logic tests | 27 tests pass: `cd app && npm test` (slip logic, seeded property tests, receipts and CSV escaping, sync freshness, invariant, PIN keystore, network-attempt counter, queue backup and pass headroom) |
+| Contract tests, including attack cases | 23 tests pass (22 vault, 1 merchant): `cargo test` ([contracts/fare-vault/src/test.rs](contracts/fare-vault/src/test.rs)) |
+| App logic tests | 32 tests pass: `cd app && npm test` (slip logic, seeded property tests, receipts and CSV escaping, sync freshness, invariant, PIN keystore, network-attempt counter, queue backup, pass headroom and gate batch isolation) |
 | End-to-end demo path with fresh accounts | `node app/scripts/e2e.mjs` funds, locks, signs, verifies offline, settles, proves replay and tamper rejection |
 | Passenger and gate as separate processes | `node app/scripts/two-session/run.mjs` runs the passenger to exit, then the gate as a second process that syncs its registry from chain events, verifies the slip offline under a network guard, and settles. Recorded run and limits: [docs/two-session-proof.md](docs/two-session-proof.md) |
 | Outside tester run (two browser profiles, not two phones) | Maskur, a real outside operator/user, ran the written guide himself on 21 Dec 2026: Pass 8, offline ACCEPT with 0 internet calls while checking, duplicate REJECT, settle [tx `e4631437...`](https://stellar.expert/explorer/testnet/tx/e4631437518586db2e1477a3d2a99647a36c1b7a01f461857d2b5f9387a26ccc) 0.5 USDC at gate 101, about 6 minutes, ease 6/10. His criticism and the fixes it caused: [docs/outside-tester.md](docs/outside-tester.md) |
@@ -98,6 +100,62 @@ testnet USDC through its Stellar Asset Contract
 Friendbot test XLM on the Stellar DEX. Testnet USDC has no value and no
 mainnet balance is claimed. The earlier testnet XLM deployment is
 historical and archived in docs/proof-xlm.json.
+
+## Judge verify in 10 seconds
+
+```sh
+cd app && npm install && node scripts/judge-verify.mjs
+```
+
+Read-only, no keys: it checks the vault token is the Circle testnet USDC
+SAC, gate 101 payout is the muxed contract W address with mux id 101, the
+outside-operator settle transaction succeeded at ledger 6369449, its
+nullifier is burned, the refund proof pass 19 is closed with locked 2,
+settled 0.5 and refunded 1.5 USDC, and gate route totals read from chain.
+
+## Contract invariants, proven and bounded
+
+Proven by the contract tests and the live proof above, not asserted:
+
+- Settled per pass never exceeds the smaller of locked balance and total
+  cap, and no slip exceeds the per-slip cap. Checked arithmetic throughout.
+- A slip settles only with a valid device signature over pass, route,
+  gate, zone, amount, nonce and expiry, the exact registered fare and
+  zone, an active route, slip expiry inside pass expiry, and settlement
+  inside the 7 day grace while the pass is open.
+- Each pass and nonce settles at most once while its nullifier entry is
+  live. Nullifiers, passes, routes, gates and totals are persistent
+  entries extended to 500,000 ledgers on every write, roughly 29 days at
+  a 5 second ledger close. That covers the demo pass lifetimes (7 day
+  passenger passes, event passes up to 72 hours) with wide margin. It does
+  not by itself cover the contract maximum pass lifetime of 90 days: a
+  pass left untouched beyond the extension window needs its entries
+  touched or restored before settlement, and a production deployment
+  should either shorten the maximum pass lifetime or extend TTL to cover
+  pass expiry plus grace. This is stated as a bound, not hidden.
+- Payout can only reach the immutable registered gate payout, a muxed W
+  address per seeded gate. With 50 gates the operator still runs one
+  merchant contract: each gate id is a mux id, transfer events name the
+  gate, and no per-gate account, trustline or off-chain mapping table can
+  drift from the books.
+- Route fare, zone and gate payout are immutable. The admin can pause new
+  passes only; settlement and refund stay open.
+- Refund opens only after pass expiry and closes the pass, which also
+  closes the settlement grace window for unsettled slips.
+
+Bounded risk envelope, in one line per pass: settled is at most
+min(locked, total cap), so if offline gates accept value A from one pass,
+the operator amount that cannot settle is at most A minus min(locked,
+total cap), and a stolen device key can spend at most the total cap.
+Lower caps and shorter expiry shrink the envelope linearly.
+
+Measured settlement fees on testnet (Horizon fee_charged, not a mainnet
+quote): outside-operator single slip 117,108 stroops, gate 102 single slip
+248,344 stroops, refund proof single slip 33,114 stroops, gate 101 two
+slip batch 1,104,964 stroops. Testnet resource fees vary widely, so no
+per-slip mainnet cost is claimed from these numbers; the batch cap of 32
+exists so one transaction stays inside Soroban resource limits, and the
+gate chunks larger queues instead of failing.
 
 ## How it works
 
@@ -127,8 +185,11 @@ Contract rules that carry the product:
   key cannot redirect fares that gates already accepted offline.
 - Settlement is permissionless and atomic. Anyone may submit a batch
   because funds can only reach the registered gate payout. One bad slip
-  rejects the batch and consumes no nullifiers, so the gate drops it and
-  resubmits.
+  rejects the batch and consumes no nullifiers. The gate therefore
+  preflights each chunk of at most 32 slips (the vault MAX_BATCH) by
+  simulation, quarantines any slip the vault would reject with its reason,
+  and settles the good slips chunk by chunk, so one poison slip cannot
+  block a queue and the contract never settles partially.
 - Caps are enforced twice: per slip and total, against the locked balance.
   That bound is what makes offline acceptance safe to price.
 - No early refund. Gates may hold unsettled slips accepted in good faith,
@@ -137,7 +198,9 @@ Contract rules that carry the product:
 - The admin key can only pause new passes. Settlement and refunds always
   stay open, so locked funds can never be trapped by the operator.
 - Slips settle up to 7 days after presentation expiry, so a gate that was
-  offline for a weekend can still collect.
+  offline for a weekend can still collect, but only while the pass is
+  still open: a refund after pass expiry closes the pass and blocks late
+  settlement. Gates settle before pass expiry; the queue clock says so.
 
 ## Judging highlights
 
@@ -146,7 +209,7 @@ Contract rules that carry the product:
 | Working product, 30 | Live demo with a complete passenger, gate and operator flow on testnet. Real lock, real offline signing and verification with the network cut in the app, real batch settlement to W addresses, real reconciliation. Proof table above, e2e script, browser QA script. |
 | Innovation, 25 | Fare vertical rules instead of general offline payments: fixed route fares, zones, gate identity, pass expiry and caps are all enforceable on chain. Muxed contract payout addresses (CAP-84, protocol 30) give per-gate reconciliation from transfer events. Honest risk pricing with runnable attack demos instead of offline double-spend claims. |
 | Market fit, 25 | Built for the places fares actually fail: tunnels, stadiums, rural routes, event gates with dead signal. Operators keep fixed pricing and per-gate books. Passengers need no signal at the gate and no card network. The Pilot stop in the app and [docs/market.md](docs/market.md) lay out three concrete pilot paths (stadium gate, campus shuttle, rural route), a two week shadow-first pilot, pricing labelled as assumption, success targets and what is not proven yet. No customer or pilot is claimed. |
-| Code quality, 20 | Two small contracts with one job each, 21 contract tests including forged signature, tamper, replay, cap and atomicity cases, 27 app logic tests including seeded property tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, records, keystore, chain and UI modules. |
+| Code quality, 20 | Two small contracts with one job each, 23 contract tests including forged signature, tamper, replay, cap, atomicity and MAX_BATCH boundary cases, 32 app logic tests including seeded property tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, records, keystore, chain and UI modules. |
 
 ### Feature value by criterion
 

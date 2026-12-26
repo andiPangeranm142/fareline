@@ -25,6 +25,9 @@ before. Payouts can only reach the gate payout registered on chain.
 | Stolen device key | Slips sign until per-slip cap, total cap, locked balance or pass expiry stops them | Passenger, bounded by chosen caps |
 | Passenger races many offline gates | All slips look valid locally. First settlements win until the locked total cap is reached | Operator, only beyond the locked cap it honoured |
 | Gate stays offline past the 7 day settlement grace | Vault refuses late settlement | Operator |
+| Passenger refunds after pass expiry while a gate still holds unsettled slips | Refund closes the pass, so late settlement inside the grace window is rejected with PassClosed. Proven by contract test and the pass 19 refund proof | Operator. Mitigation: settle before pass expiry; the gate queue clock warns |
+| One poison slip in a gate queue | Vault batch is atomic and rejects whole, consuming no nullifiers. The gate preflights chunks of at most 32 by simulation, quarantines the bad slip with its vault reason, and settles the rest | Nobody, once the gate preflights |
+| Pass left untouched beyond the persistent TTL extension | Entries extend to 500,000 ledgers on write, roughly 29 days at 5 second closes. Demo passes live 7 days or less. A 90 day maximum-lifetime pass needs entries touched or restored, or a production TTL policy covering expiry plus grace | Operator and passenger, only for long untouched passes |
 | Operator admin key compromised | Admin can pause new passes only. Settlement and refund stay open, fares and payouts immutable | Nobody loses locked funds |
 | Gate owner key compromised | Payout cannot move. New gate id required for a new payout | Nobody |
 | Route creator key compromised | Fare cannot change. Route can be deactivated, which stops future settlement of its slips | Operator must watch route state; deactivation is visible on chain |
@@ -71,3 +74,12 @@ before. Payouts can only reach the gate payout registered on chain.
   caps, not prevented.
 - Route and gate names are display data in the app. Fares, zones, payouts
   and mux ids are the on-chain facts.
+
+## Bounded risk envelope
+
+Per pass, settled value is at most min(locked, total cap). If offline
+gates accept total value A from one pass, the amount that cannot settle
+is at most A minus min(locked, total cap). A stolen device key spends at
+most the total cap. The operator chooses the envelope when it honours a
+cap and an expiry; nothing outside that envelope can be lost to the
+offline race.

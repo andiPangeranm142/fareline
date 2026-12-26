@@ -15,3 +15,5 @@ video/assemble.py
 video/narrate.py
 video/clips/
 __pycache__/
+.wrangler/
+test_snapshots/

@@ -1,7 +1,7 @@
 //! FareLine fare vault.
 //!
-//! A passenger locks SEP-41 tokens (the demo uses the XLM SAC on testnet; a
-//! stablecoin SAC uses the same interface) and registers a device ed25519
+//! A passenger locks SEP-41 tokens (the demo uses the Circle USDC SAC on
+//! testnet; any SEP-41 token uses the same interface) and registers a device ed25519
 //! public key plus spending caps. The device then signs fare slips offline.
 //! A gate verifies a slip locally, stores it, and later settles a batch here.
 //! Settlement re-verifies every signature on chain, enforces route fare,

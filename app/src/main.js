@@ -21,6 +21,7 @@ import {
   isSyncStale, mergeReceipts, passHeadroom, receiptsToCsv
 } from './records.js';
 import { parseQueueBackup, serializeQueueBackup } from './queue-backup.js';
+import { planSettlement } from './batch-plan.js';
 import { decryptSecrets, encryptSecrets } from './keystore.js';
 
 // QR libraries load on demand so the first paint does not wait for them:
@@ -47,7 +48,7 @@ function freshState() {
   return {
     passengerSecret: null, gateSecret: null, deviceSecret: null,
     pass: null, nextNonce: 1, lastSlip: null, lastSlipCode: null,
-    queue: [], seenNullifiers: [], settled: [], receipts: [],
+    queue: [], quarantinedSlips: [], seenNullifiers: [], settled: [], receipts: [],
     lastSettledSlip: null, issuedPasses: [],
     syncedPasses: {}, activeSyncedPassId: null, syncedRoutes: {}, customRoutes: [], customGates: [],
     offline: false, keystore: null, protectedPublicKeys: null
@@ -779,8 +780,14 @@ function refreshGate() {
         <div class="queue-item"><span><strong>${esc(routeById(s.routeId)?.name ?? `Route ${s.routeId}`)}</strong> - pass ${esc(s.passId)} nonce ${esc(s.nonce)}<span class="settle-clock ${window_.status}">${esc(formatSettlementWindow(s))}</span></span><strong>${fromStroops(s.amountStroops)} USDC</strong></div>`;
       }).join('')
         + `<p><strong>Queued total: ${fromStroops(total)} USDC across ${state.queue.length} slip${state.queue.length === 1 ? '' : 's'}.</strong></p>`
-        + `<p class="settle-clock ${settlementWindow(earliest).status}"><strong>Earliest deadline in this queue:</strong> ${esc(formatSettlementWindow(earliest))} Settlement grace is 7 days after slip expiry, enforced by the vault.</p>`;
+        + `<p class="settle-clock ${settlementWindow(earliest).status}"><strong>Earliest deadline in this queue:</strong> ${esc(formatSettlementWindow(earliest))} Settlement grace is 7 days after slip expiry, but a refund after pass expiry closes the pass and blocks late settlement, so settle before pass expiry.</p>`;
     }
+  }
+  const quarantined = state.quarantinedSlips ?? [];
+  if (queueSlot && quarantined.length) {
+    queueSlot.innerHTML += '<h3>Quarantined slips</h3>' + quarantined.map((s) => `
+      <div class="queue-item"><span><strong>Pass ${esc(s.passId)} nonce ${esc(s.nonce)}</strong><span class="settle-clock overdue">${esc(s.quarantineReason)}</span></span><strong>${fromStroops(s.amountStroops)} USDC</strong></div>`).join('')
+      + '<p class="muted small">Quarantined slips were isolated by vault simulation so one bad slip cannot block the rest of the queue. They stay recorded here with the vault reason.</p>';
   }
   const settledSlot = $('settled-slot');
   if (settledSlot) {
@@ -1024,40 +1031,73 @@ function verifyAndQueueSlip(slip, gateId) {
   return { ...result, networkAttempts: lastOfflineVerifyAttempts };
 }
 
-// The single settlement path for the trial and the Gate stop. Writes one
-// receipt per settled slip and remembers the last settled slip so the
-// attack tour can run against a real settled slip.
+// The single settlement path for the trial and the Gate stop. The vault
+// batch stays atomic, so the gate preflights each chunk of at most 32 slips
+// by simulation, quarantines any slip the vault would reject (replay,
+// expired past grace, cap crossed, closed pass) with its reason, and settles
+// the good slips chunk by chunk. One bad slip can no longer block the queue.
 async function settleQueuedBatch() {
   if (!gateKp()) throw new Error('This gate is not set up to settle yet. Tap Set up this gate (fee payer) at the top of the Gate stop first, while online. Your queued slips stay in the queue.');
   if (!state.queue.length) throw new Error('Queue is empty. Accept a slip first.');
   const gateId = Number(state.queue[0].gateId);
-  const batch = state.queue.filter((slip) => Number(slip.gateId) === gateId);
   const gate = gateById(gateId);
   if (!gate) throw new Error(`Gate ${gateId} is not in this app registry.`);
-  const result = await invoke(gateKp(), config.vaultContract, 'settle_batch',
-    [args.muxed(payoutStrkey(gate)), args.slips(batch)]);
-  const total = BigInt(result.value);
-  const settledAt = new Date().toISOString();
-  const receipts = batch.map((slip) => buildReceipt(slip, {
-    acceptedAt: slip.acceptedAt ?? null,
-    settledAt,
-    txHash: result.hash,
-    routeName: routeById(slip.routeId)?.name,
-    gateName: gate.name
-  }));
-  state.receipts = mergeReceipts(state.receipts, receipts);
-  state.lastSettledSlip = { ...batch[batch.length - 1] };
-  delete state.lastSettledSlip.acceptedAt;
-  state.queue = state.queue.filter((slip) => Number(slip.gateId) !== gateId);
-  state.settled.unshift({ hash: result.hash, count: batch.length, totalStroops: total.toString(), gateId });
-  for (const slip of batch) {
-    const synced = state.syncedPasses[String(slip.passId)];
-    if (synced) synced.settledStroops = (BigInt(synced.settledStroops) + BigInt(slip.amountStroops)).toString();
+  const payout = payoutStrkey(gate);
+  const plan = await planSettlement(state.queue, gateId, (batch) =>
+    simulate(gateKp().publicKey(), config.vaultContract, 'settle_batch',
+      [args.muxed(payout), args.slips(batch)]));
+  const quarantinedAt = new Date().toISOString();
+  state.quarantinedSlips = [
+    ...(state.quarantinedSlips ?? []),
+    ...plan.quarantined.map(({ slip, reason }) => ({ ...slip, quarantineReason: reason, quarantinedAt }))
+  ];
+  const settledSlips = [];
+  const receipts = [];
+  let total = 0n;
+  let lastHash = null;
+  for (const batch of plan.batches) {
+    const result = await invoke(gateKp(), config.vaultContract, 'settle_batch',
+      [args.muxed(payout), args.slips(batch)]);
+    lastHash = result.hash;
+    total += BigInt(result.value);
+    const settledAt = new Date().toISOString();
+    receipts.push(...batch.map((slip) => buildReceipt(slip, {
+      acceptedAt: slip.acceptedAt ?? null,
+      settledAt,
+      txHash: result.hash,
+      routeName: routeById(slip.routeId)?.name,
+      gateName: gate.name
+    })));
+    state.settled.unshift({ hash: result.hash, count: batch.length, totalStroops: BigInt(result.value).toString(), gateId });
+    settledSlips.push(...batch);
+    for (const slip of batch) {
+      const synced = state.syncedPasses[String(slip.passId)];
+      if (synced) synced.settledStroops = (BigInt(synced.settledStroops) + BigInt(slip.amountStroops)).toString();
+    }
+    // Remove each settled chunk and save before the next, so a refresh or a
+    // later chunk failure never resubmits slips that already settled.
+    const done = new Set(batch.map((slip) => nullifierKey(slip)));
+    state.queue = state.queue.filter((slip) => !done.has(nullifierKey(slip)));
+    save();
+  }
+  const quarantinedKeys = new Set(plan.quarantined.map(({ slip }) => nullifierKey(slip)));
+  state.queue = state.queue.filter((slip) => !quarantinedKeys.has(nullifierKey(slip)));
+  if (settledSlips.length) {
+    state.receipts = mergeReceipts(state.receipts, receipts);
+    state.lastSettledSlip = { ...settledSlips[settledSlips.length - 1] };
+    delete state.lastSettledSlip.acceptedAt;
   }
   save();
   const invariantInput = $('invariant-pass-id');
   if (invariantInput && state.pass) invariantInput.value = state.pass.id;
-  return { ...result, total, gate, batch, receipts };
+  if (!settledSlips.length) {
+    const reasons = plan.quarantined.map(({ slip, reason }) => `pass ${slip.passId} nonce ${slip.nonce}: ${reason}`).join(' ');
+    throw new Error(`No queued slip could settle. ${plan.quarantined.length} slip(s) were quarantined with the vault reason and kept in the quarantine list below. ${reasons}`);
+  }
+  return {
+    hash: lastHash, total, gate, batch: settledSlips, receipts,
+    quarantined: plan.quarantined, batchCount: plan.batches.length
+  };
 }
 
 async function loadInvariant(passId) {
@@ -1594,7 +1634,7 @@ function bind() {
     clearStatus('settle-status');
     try {
       const settled = await runButton(event.currentTarget, 'Settling batch on chain', settleQueuedBatch);
-      status('settle-status', 'success', `Settled ${settled.batch.length} slip${settled.batch.length === 1 ? '' : 's'} for ${fromStroops(settled.total)} USDC to ${esc(payoutStrkey(settled.gate))}. ${settled.receipts.length} receipt${settled.receipts.length === 1 ? '' : 's'} recorded below and in the Operator trail.<br>${txLink(settled.hash)}`);
+      status('settle-status', 'success', `Settled ${settled.batch.length} slip${settled.batch.length === 1 ? '' : 's'} for ${fromStroops(settled.total)} USDC to ${esc(payoutStrkey(settled.gate))}. ${settled.receipts.length} receipt${settled.receipts.length === 1 ? '' : 's'} recorded below and in the Operator trail.${settled.quarantined?.length ? ` ${settled.quarantined.length} bad slip(s) were quarantined with the vault reason so they could not block the batch.` : ''}<br>${txLink(settled.hash)}`);
       refreshGate();
       if (state.pass) loadInvariant(state.pass.id).then(renderInvariant).catch(() => {});
     } catch (error) { status('settle-status', 'error', esc(error.message)); }

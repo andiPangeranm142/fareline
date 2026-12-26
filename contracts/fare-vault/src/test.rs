@@ -411,3 +411,39 @@ fn unknown_pass_route_gate_are_rejected() {
         .try_settle_batch(&f.payout(), &f.batch(&[s]))
         .is_err());
 }
+
+#[test]
+fn batch_at_max_batch_settles_and_one_over_is_rejected() {
+    let f = fixture();
+    // 32 slips of 0.5 against a 5.0 total cap would cross the cap, so use a
+    // second pass with headroom: top up first, then settle exactly MAX_BATCH.
+    f.client.top_up(&f.pass_id, &200_000_000);
+    let slips: alloc::vec::Vec<Slip> = (1..=MAX_BATCH as u64)
+        .map(|nonce| f.slip(1, 1, FARE, nonce, NOW + 3600))
+        .collect();
+    let total = f.client.settle_batch(&f.payout(), &f.batch(&slips));
+    assert_eq!(total, FARE * MAX_BATCH as i128);
+    let over: alloc::vec::Vec<Slip> = (100..100 + MAX_BATCH as u64 + 1)
+        .map(|nonce| f.slip(1, 1, FARE, nonce, NOW + 3600))
+        .collect();
+    assert!(f
+        .client
+        .try_settle_batch(&f.payout(), &f.batch(&over))
+        .is_err());
+}
+
+#[test]
+fn refund_after_expiry_closes_the_settlement_grace_window() {
+    // Honest boundary, proven: the 7 day grace only helps while the pass is
+    // still open. Once the passenger refunds after pass expiry, the pass is
+    // closed and an unsettled slip inside its grace window can no longer
+    // settle. Gates must settle before pass expiry.
+    let f = fixture();
+    let s = f.slip(1, 1, FARE, 1, f.pass_expiry);
+    f.env.ledger().set_timestamp(f.pass_expiry + 1);
+    assert_eq!(f.client.refund(&f.pass_id), 50_000_000);
+    assert!(f
+        .client
+        .try_settle_batch(&f.payout(), &f.batch(&[s]))
+        .is_err());
+}

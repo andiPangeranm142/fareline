@@ -132,6 +132,30 @@ trusting FareLine.
 | Repeat usage | Passes used on 3 or more separate days (campus and rural paths) | Majority of active passes | Passes used once and abandoned |
 | Staff burden | Gate staff minutes per shift on sync, settlement and exceptions | Under 15 minutes per shift | Extra headcount needed |
 
+## Validation evidence so far, and the next evidence to earn
+
+Evidence ladder, honest rungs only. Rung 1, built and self-tested:
+testnet lock, offline verify, batch settle, replay and tamper rejection,
+refund after expiry with closed-pass rejection, all with explorer links in
+the README proof table. Rung 2, outside operator: Maskur ran the written
+guide himself, pass 8, offline ACCEPT, duplicate REJECT, settle on chain,
+ease 6 of 10, and his criticism changed the gate flow. Rung 3, not yet
+earned: 3 to 5 outside testers on different physical devices, a timed
+two-phone airplane-mode scan, and a 10 minute conversation with a real
+venue, shuttle or parking operator recorded with their objections, not
+praise. The table for rung 3 is ready to fill and stays empty until the
+runs happen: tester alias, device, pass id, gate id, accept and replay
+result, transaction hash, ledger.
+
+Why would a passenger lock USDC? In this demo they do not bring USDC: the
+app buys Circle testnet USDC with Friendbot test XLM so judges can run it
+with no wallet. The production answer is the operator-funded event pass
+already in the app: the organizer locks once, attendees sign offline with
+a device key and fund nothing, unspent funds refund to the organizer.
+Commuter passes would need cash or bank on-ramp and fee sponsorship so
+passengers never hold XLM; that path is designed, not built, and is not
+claimed.
+
 ## What is not proven yet
 
 - No operator has agreed to a pilot. The three paths above are the plan
