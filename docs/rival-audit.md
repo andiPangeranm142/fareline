@@ -42,7 +42,7 @@ four criteria move together in practice: if judges cannot run the gate
 flow, Working and Market fall together; if they run it cleanly and accept
 the fare vertical, Innovation and Market rise together. The strict point
 range is the planning number. The biggest FareLine holes against this
-field are no venue operator in live operations or real passenger evidence yet (one real outside operator/user run on desktop exists, docs/outside-tester.md), no two physical phone proof in the public package, and no passkey onboarding. The strongest FareLine
+field are no venue operator in live operations or real passenger evidence yet (one real outside operator/user run on desktop exists, docs/outside-tester.md), two physical phone proof added 27 Dec 2026 (docs/two-phone-proof.md), and no passkey onboarding. The strongest FareLine
 assets are a complete passenger, gate, and operator flow, on chain fare
 rules, batch settlement, muxed gate payout, runnable attack checks, and
 honest limits.

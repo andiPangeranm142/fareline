@@ -1,6 +1,6 @@
 # FareLine market notes and operator pilot plan
 
-Status, stated first so nothing below reads as traction: FareLine has one real outside operator/user run (Maskur, desktop two browser profiles, docs/outside-tester.md), but no customer, no signed pilot, no venue operator in live operations and no real passengers yet. The working product
+Status, stated first so nothing below reads as traction: FareLine has one real outside operator/user run (Maskur, desktop two browser profiles, docs/outside-tester.md) and one two-physical-phone airplane-mode run (Andi as passenger, Ajeng as gate, Pass 24, docs/two-phone-proof.md), but no customer, no signed pilot, no venue operator in live operations and no real passengers yet. The working product
 is a Stellar testnet demo. This document is the plan for earning the first
 operator pilot, with every price and target labelled as an assumption or a
 pilot target, not a result.
@@ -139,13 +139,14 @@ testnet lock, offline verify, batch settle, replay and tamper rejection,
 refund after expiry with closed-pass rejection, all with explorer links in
 the README proof table. Rung 2, outside operator: Maskur ran the written
 guide himself, pass 8, offline ACCEPT, duplicate REJECT, settle on chain,
-ease 6 of 10, and his criticism changed the gate flow. Rung 3, not yet
-earned: 3 to 5 outside testers on different physical devices, a timed
-two-phone airplane-mode scan, and a 10 minute conversation with a real
-venue, shuttle or parking operator recorded with their objections, not
-praise. The table for rung 3 is ready to fill and stays empty until the
-runs happen: tester alias, device, pass id, gate id, accept and replay
-result, transaction hash, ledger.
+ease 6 of 10, and his criticism changed the gate flow. Rung 3, partly earned on 27 December 2026: two physical phones in
+airplane mode, Andi as passenger and Ajeng as gate, Pass 24, camera QR
+scan, offline ACCEPT with 0 internet calls, settle 0.5 USDC at gate 101,
+tx d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd,
+ledger 6462608 (docs/two-phone-proof.md). Still not earned: 3 to 5
+outside testers on different physical devices and a 10 minute
+conversation with a real venue, shuttle or parking operator recorded
+with their objections, not praise.
 
 Why would a passenger lock USDC? In this demo they do not bring USDC: the
 app buys Circle testnet USDC with Friendbot test XLM so judges can run it

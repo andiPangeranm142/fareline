@@ -50,7 +50,7 @@ scanning or real-device airplane mode.
 Still open from his feedback: bigger QR for scanning, queue backup if the
 phone dies, remaining locked and cap shown at the gate, payout address
 explained in operator words, and handling the same slip accepted at two
-gates before settlement. No physical-phone or camera evidence exists yet, and no venue operator has run FareLine in live operations yet.
+gates before settlement. No venue operator has run FareLine in live operations yet. Physical-phone and camera evidence was added later, on 27 December 2026, in docs/two-phone-proof.md.
 
 ## Follow-up fixes from the same feedback
 
@@ -61,6 +61,4 @@ for synced passes; the passenger ticket has a full-screen large QR for the
 gate scan; camera scanning falls back to a local QR decoder (jsQR) where
 BarcodeDetector is unavailable, with paste code still available; and the
 gate shows remaining locked balance and remaining total cap from the synced
-registry, plus where settlement money goes. The honest scope above is
-unchanged: still not two physical phones, not a camera scan in that run,
-and not airplane mode on a real phone.
+registry, plus where settlement money goes. The honest scope of that run is unchanged: it was not two physical phones, not a camera scan, and not airplane mode on a real phone. That format was proven separately on 27 December 2026 with two physical phones in airplane mode, Pass 24, settle tx d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd at ledger 6462608; see docs/two-phone-proof.md.
