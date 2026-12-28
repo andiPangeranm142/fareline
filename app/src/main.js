@@ -387,7 +387,7 @@ function pilotPanel() {
   <div class="card honest">
     <span class="step-tag">Operator pilot</span>
     <h2>How FareLine earns its first operator</h2>
-    <p>One real outside operator has run FareLine on desktop, and two physical phones have run it in airplane mode with a camera QR scan, offline ACCEPT at 0 internet calls and on-chain settlement (Pass 24, gate 101). No customer, signed pilot, live venue operator or real passengers yet. Prices are assumptions; metrics are pre-pilot targets, not results.</p>
+    <p>One real outside operator has run FareLine on desktop, and two physical phones have run it in airplane mode with a camera QR scan, offline ACCEPT at 0 internet calls and on-chain settlement (Pass 24, gate 101). A parking attendant at Pasar Boja market, Kendal, also tried it: signal drops when the market is crowded, worst queue 07.00 to 09.00, and his objection was ease of use plus what happens if the gate phone dies. No customer, signed pilot, live venue operator or real passengers yet. Prices are assumptions; metrics are pre-pilot targets, not results.</p>
     <p class="muted">Each path starts in shadow mode beside the existing lane and can stop at any point.</p>
   </div>
   <div class="pilot-grid">

@@ -1,6 +1,6 @@
 # FareLine market notes and operator pilot plan
 
-Status, stated first so nothing below reads as traction: FareLine has one real outside operator/user run (Maskur, desktop two browser profiles, docs/outside-tester.md) and one two-physical-phone airplane-mode run (Andi as passenger, Ajeng as gate, Pass 24, docs/two-phone-proof.md), but no customer, no signed pilot, no venue operator in live operations and no real passengers yet. The working product
+Status, stated first so nothing below reads as traction: FareLine has one real outside operator/user run (Maskur, desktop two browser profiles, docs/outside-tester.md), one two-physical-phone airplane-mode run (Andi as passenger, Ajeng as gate, Pass 24, docs/two-phone-proof.md) and one venue operator conversation (Sugeng Rahayu, parking attendant at Pasar Boja, Kendal, who tried FareLine on 27 December 2026, docs/venue-operator.md), but no customer, no signed pilot, no venue operator in live operations and no real passengers yet. The working product
 is a Stellar testnet demo. This document is the plan for earning the first
 operator pilot, with every price and target labelled as an assumption or a
 pilot target, not a result.
@@ -143,10 +143,14 @@ ease 6 of 10, and his criticism changed the gate flow. Rung 3, partly earned on 
 airplane mode, Andi as passenger and Ajeng as gate, Pass 24, camera QR
 scan, offline ACCEPT with 0 internet calls, settle 0.5 USDC at gate 101,
 tx d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd,
-ledger 6462608 (docs/two-phone-proof.md). Still not earned: 3 to 5
-outside testers on different physical devices and a 10 minute
-conversation with a real venue, shuttle or parking operator recorded
-with their objections, not praise.
+ledger 6462608 (docs/two-phone-proof.md). The operator conversation
+part of rung 3 was earned the same day: Sugeng Rahayu, parking
+attendant in front of Pasar Boja market, Kendal, tried FareLine and
+said signal drops when the market is crowded, the worst queue is
+07.00 to 09.00, and his biggest objection is ease of use plus what
+happens if the gate phone dies or errors (translated from Indonesian,
+original kept in docs/venue-operator.md). Still not earned: 3 to 5
+outside testers on different physical devices.
 
 Why would a passenger lock USDC? In this demo they do not bring USDC: the
 app buys Circle testnet USDC with Friendbot test XLM so judges can run it
