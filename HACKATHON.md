@@ -55,6 +55,7 @@ its CAP-84 muxed W payout address, so transfer events name the gate.
   tx https://stellar.expert/explorer/testnet/tx/eb470113f84fa78b8cd7deee423d122fd713aad22c5e5e97d51c66af5578fc93
   Record: [docs/refund-proof.json](docs/refund-proof.json)
 - Multi-gate race, measured locally with real signed slips: 5 offline gates accepted 20 slips worth 10.00 USDC from a pass locked and capped at 5.00, local replay rejected at every gate, 5.00 collectible and 5.00 uncollectible in settlement order. Rerun `node app/scripts/multi-gate-race.mjs`. Record: [docs/multi-gate-race.md](docs/multi-gate-race.md). The Pilot stop in the demo is the operator risk calculator for the same bound.
+- Offline benchmark and fuzzing: 2,000 slips signed, decoded and verified locally with 0 network calls (`node app/scripts/benchmark.mjs`); 500 corrupted slip codes in the app suite, all rejected. Architecture and CAP-84 notes: [docs/architecture.md](docs/architecture.md)
 - Pasar Boja pilot kit: three shadow mornings 07.00 to 09.00 beside cash, written loss tolerance, dead-phone backup drill and queue timing. Ready, not agreed: [docs/pilot-kit-pasar-boja.md](docs/pilot-kit-pasar-boja.md)
 - Venue operator feedback, 27 Dec 2026: Sugeng Rahayu, parking attendant
   in front of Pasar Boja market, Kendal, tried FareLine. Signal drops when

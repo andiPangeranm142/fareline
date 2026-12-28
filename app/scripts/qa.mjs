@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
-const shotsDir = path.join(repoRoot, 'docs/screenshots');
+const shotsDir = process.env.FARELINE_QA_SHOTS || '/tmp/fareline-qa-screenshots';
 fs.mkdirSync(shotsDir, { recursive: true });
 
 const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0.1', '--directory', path.join(here, '../dist')], { stdio: 'ignore' });
