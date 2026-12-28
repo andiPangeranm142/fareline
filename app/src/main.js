@@ -129,7 +129,7 @@ function render() {
     </div>
   </header>
   <div class="offline-banner" id="offline-banner" ${state.offline ? '' : 'hidden'}>Offline mode on. Network calls are cut in this app.</div>
-  <main>
+  <main id="main">
     <section class="panel active" id="panel-trial">${trialPanel()}</section>
     <section class="panel" id="panel-passenger">${passengerPanel()}</section>
     <section class="panel" id="panel-gate">${gatePanel()}</section>
