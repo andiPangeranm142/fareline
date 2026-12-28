@@ -17,6 +17,7 @@ its CAP-84 muxed W payout address, so transfer events name the gate.
 - Mirror: https://fareline.andipangeranm142.workers.dev
 - BUIDL: https://dorahacks.io/build/55670
 - Repository: https://github.com/andiPangeranm142/fareline
+- Demo video: https://youtu.be/a-hh3QT08rU
 - Contest deadline: 29 Dec 2026 20:00 UTC, 30 Dec 2026 03:00 WIB
 - Judging: Working product 30, Innovation 25, Market fit 25, Code quality 20
 
