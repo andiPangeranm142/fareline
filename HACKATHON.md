@@ -1,46 +1,75 @@
-# FareLine hackathon tracker
+# FareLine judge guide
 
-Contest: Stellar Hacks Full Orbit on DoraHacks.
-Deadline: 29 Dec 2026 20:00 UTC, 30 Dec 2026 03:00 WIB.
-Criteria: Working product 30, Innovation 25, Market fit 25, Code quality 20.
-Rules consequences: judges clone, build and run the project and check it on
-chain; an unconfirmed claim counts as not done; a tie goes to the higher
-Working product score; public repository required; testnet or mainnet
-contract ID or transaction hash required; run instructions or a live link
-required; video optional; only submission-period work counts; the
-repository at the deadline is judged; one prize per project. Every feature
-is valued per criterion in the README feature table, not added for count.
-Prize pool: 10,000 dollars in XLM across the top 10 projects.
+FareLine is an offline fare wallet for transport and event gates, built for
+Stellar Hacks Full Orbit on DoraHacks. A passenger locks Circle testnet
+USDC in a Soroban vault and registers a device signing key with hard caps.
+The gate syncs the pass registry while online, verifies signed fare slips
+locally with no network, queues accepted slips, and settles them on chain
+in atomic batches of up to 32 slips. Larger queues are chunked by the gate,
+and a bad slip is quarantined with its vault reason instead of blocking the
+rest. Settlement re-verifies signatures in the vault, enforces route fare,
+zone, caps and expiry, burns nonce nullifiers, and pays each gate through
+its CAP-84 muxed W payout address, so transfer events name the gate.
 
-## Phases
+## Links
 
-- [x] Kickoff and rules read from the official contest pages
-- [x] Field research and concept pivot to the fare vertical
-- [x] Tech spike: Soroban toolchain, muxed contract address payout, testnet RPC
-- [x] Market check and MVP scope: passenger, gate, operator, limits
-- [x] Brand and visual direction: transit signage, route line, ticket stub
-- [x] Contracts: fare vault and merchant account, 23 tests with attack cases
-- [x] Testnet deployment with seeded routes, gates and proof settlements
-- [x] Frontend: three roles plus limits, offline mode, QR slips, reconciliation
-- [x] App logic tests: 32 tests (slip, seeded property, records, keystore, network counter)
-- [x] End-to-end demo path with fresh accounts
-- [x] Browser QA at 390px and desktop with screenshots
-- [x] Live demo deployed outside GitHub on Cloudflare Workers
-- [x] README proof table and judging highlights
-- [x] Demo video with narration: video/fareline-demo.mp4, 1920x1080, 66 seconds, frame QA passed
-- [x] Public repository push: github.com/andiPangeranm142/fareline
-- [x] Submission form checked live: Logo, Name, Vision, Description, Telegram primary contact, Backup contact; no lock warning shown, no explicit edit promise
-- [x] Submission sent 20 Dec 2026, BUIDL 55670 under review, edit verified
-- [x] One-screen judge trial, offline network-attempt counter, gate must-settle-by clock, deployed live
+- Live demo (Stellar testnet): https://fareline.pages.dev
+- Mirror: https://fareline.andipangeranm142.workers.dev
+- BUIDL: https://dorahacks.io/build/55670
+- Repository: https://github.com/andiPangeranm142/fareline
+- Contest deadline: 29 Dec 2026 20:00 UTC, 30 Dec 2026 03:00 WIB
+- Judging: Working product 30, Innovation 25, Market fit 25, Code quality 20
 
-## Proof anchors
+## Fastest judge path
 
-- Live demo: https://fareline.pages.dev
-- Vault (Circle testnet USDC): CBXUPACZYFMW4UFAOV6B6D4KQFXNT3SOVGMSHTLBNVE3ITS4H53ZPLQT
-- Merchant: CA6BYLRJGOGGWWKSUZIJGZG33ZV3HC35WRL3CWU24LBD6THVEZLVV5CS
-- Token: Circle testnet USDC SAC CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA, issuer GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5
-- Settlement gate 101: 1bd791c34a74f2470039fbd38a6c7a57bb266a6c9a216e46495cbbdcb2bd8fdb
-- Settlement gate 102: 3618331a1ee6f397828b7777fd2d5b602d5229b95315ecf73d5119a57922bdcf
-- Historical XLM deployment archived in docs/proof-xlm.json
-- [x] Attack tour, receipt trail, shift CSV, sync freshness, event pass, PIN keystore, live invariant (built and QA passed locally, deploy pending)
-- [x] Demo switched to Circle testnet USDC vault: route 2 Airport Express 2.00 USDC registered (tx 8483c4403116853e9af38100fcfcf8b9978baade64ff3f33ef178c29512b1776), passenger trustline plus DEX swap of 10 test XLM for at least 6 USDC before locking, honest error on swap failure (built locally, deploy pending)
+1. Open the live demo and press **Run the full trial** on the Trial stop.
+   It funds demo accounts, locks a pass, signs a slip, syncs the gate, cuts
+   the network, verifies offline with a counter that must read 0 network
+   attempts, settles on chain with the transaction link, then runs five
+   attacks against the settled slip, each rejected by a named rule.
+2. Read the proof table in [README.md](README.md) and open any transaction
+   in the explorer.
+3. Run the read-only check: `cd app && npm install && node scripts/judge-verify.mjs`
+
+## Proven on testnet
+
+- Two physical phones, 27 Dec 2026: passenger phone showed the QR, gate
+  phone in airplane mode scanned it with the camera, offline verification
+  returned ACCEPT with 0 internet calls while checking, a second scan of
+  the same QR returned REJECT as a duplicate, and the queued slip settled
+  after signal returned. Pass 24, 0.5 USDC, gate 101, ledger 6462608,
+  tx https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd
+  Record: [docs/two-phone-proof.md](docs/two-phone-proof.md), screenshots
+  and gate screen recording:
+  https://drive.google.com/drive/folders/1UmloC5ogogr83MMZD_5mr8Jwj9RoHy-g
+- Outside operator run, 21 Dec 2026: Maskur ran the written guide himself
+  on desktop with two browser profiles and paste slip code. Pass 8, offline
+  ACCEPT with 0 internet calls, duplicate REJECT, settle 0.5 USDC at
+  gate 101,
+  tx https://stellar.expert/explorer/testnet/tx/e4631437518586db2e1477a3d2a99647a36c1b7a01f461857d2b5f9387a26ccc
+  Record: [docs/outside-tester.md](docs/outside-tester.md)
+- Refund path, pass 19: locked 2 USDC, settled one 0.50 USDC slip,
+  refunded the remaining 1.50 USDC after expiry, and settlement from the
+  closed pass was rejected. Refund
+  tx https://stellar.expert/explorer/testnet/tx/eb470113f84fa78b8cd7deee423d122fd713aad22c5e5e97d51c66af5578fc93
+  Record: [docs/refund-proof.json](docs/refund-proof.json)
+
+## Contracts and tests
+
+- Fare vault (Circle testnet USDC):
+  CBXUPACZYFMW4UFAOV6B6D4KQFXNT3SOVGMSHTLBNVE3ITS4H53ZPLQT
+- Merchant contract behind the W payout addresses:
+  CA6BYLRJGOGGWWKSUZIJGZG33ZV3HC35WRL3CWU24LBD6THVEZLVV5CS
+- Gate 101 settle: 1bd791c34a74f2470039fbd38a6c7a57bb266a6c9a216e46495cbbdcb2bd8fdb
+- Gate 102 settle: 3618331a1ee6f397828b7777fd2d5b602d5229b95315ecf73d5119a57922bdcf
+- App tests: 32 passing, `cd app && npm test`
+- Contract tests: 23 passing, `cargo test` at the repo root
+- Run the demo locally: `cd app && npm install && npm run dev`
+
+## Honest limits
+
+The guarantee is locked funds plus caps, not offline magic. Two gates that
+never talk can both accept valid slips; first settlements win until the
+locked total cap is reached. Absolute offline double-spend prevention is
+not claimed. This is a testnet demonstration, not a live-money or
+production transit deployment. Full limits: [docs/limits.md](docs/limits.md)

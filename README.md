@@ -9,8 +9,8 @@ Offline fares for transport and events, settled on Stellar.
 A passenger locks funds in a Soroban vault and registers a device signing key
 with hard spending caps. After that, signing a fare slip needs no network.
 The gate verifies the slip locally against the pass registry it synced while
-it still had signal, queues accepted slips, and settles them in one batch on
-chain. Settlement re-verifies every ed25519 signature inside the vault,
+it still had signal, queues accepted slips, and settles them on chain in
+atomic batches of up to 32 slips, with larger queues chunked by the gate. Settlement re-verifies every ed25519 signature inside the vault,
 enforces the registered route fare, zone, caps and expiry, burns a nonce
 nullifier so no slip can settle twice, and pays the gate through its muxed
 payout address: a W address (muxed contract, CAP-84) per seeded gate, so
@@ -89,7 +89,7 @@ testnet XLM deployment is historical, archived in
 | End-to-end demo path with fresh accounts | `node app/scripts/e2e.mjs` funds, locks, signs, verifies offline, settles, proves replay and tamper rejection |
 | Passenger and gate as separate processes | `node app/scripts/two-session/run.mjs` runs the passenger to exit, then the gate as a second process that syncs its registry from chain events, verifies the slip offline under a network guard, and settles. Recorded run and limits: [docs/two-session-proof.md](docs/two-session-proof.md) |
 | Outside tester run (two browser profiles, not two phones) | Maskur, a real outside operator/user, ran the written guide himself on 21 Dec 2026: Pass 8, offline ACCEPT with 0 internet calls while checking, duplicate REJECT, settle [tx `e4631437...`](https://stellar.expert/explorer/testnet/tx/e4631437518586db2e1477a3d2a99647a36c1b7a01f461857d2b5f9387a26ccc) 0.5 USDC at gate 101, about 6 minutes, ease 6/10. His criticism and the fixes it caused: [docs/outside-tester.md](docs/outside-tester.md) |
-| Two physical phones, airplane mode | 27 Dec 2026: Andi on the passenger phone and Ajeng on the gate phone ran FareLine on two physical phones. The gate phone synced Pass 24 while online, then both phones went to airplane mode; the gate scanned the passenger QR, verified offline with ACCEPT and 0 internet calls while checking, and settled after signal returned: [tx `d108463d...`](https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd), 0.5 USDC, gate 101, ledger 6462608, successful on Horizon. Screenshots and the gate screen recording: [evidence folder](https://drive.google.com/drive/folders/1UmloC5ogogr83MMZD_5mr8Jwj9RoHy-g). Record and honest scope: [docs/two-phone-proof.md](docs/two-phone-proof.md) |
+| Two physical phones, airplane mode | 27 Dec 2026: Andi on the passenger phone and Ajeng on the gate phone ran FareLine on two physical phones. The gate phone synced Pass 24 while online, then both phones went to airplane mode; the gate scanned the passenger QR, verified offline with ACCEPT and 0 internet calls while checking, rejected a second scan of the same QR as a duplicate, and settled after signal returned: [tx `d108463d...`](https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd), 0.5 USDC, gate 101, ledger 6462608, successful on Horizon. Screenshots and the gate screen recording: [evidence folder](https://drive.google.com/drive/folders/1UmloC5ogogr83MMZD_5mr8Jwj9RoHy-g). Record and honest scope: [docs/two-phone-proof.md](docs/two-phone-proof.md) |
 | Browser QA of the production build | `node app/scripts/qa.mjs` drives the one-screen trial plus the manual flow at 390px and desktop, asserting the offline counter reads 0 and the queue clock renders, screenshots in [docs/screenshots](docs/screenshots) |
 
 Demo data note: seeded route names and gate names live in the app registry

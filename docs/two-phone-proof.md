@@ -16,6 +16,10 @@ run did not cover.
   in-app Offline mode switch was turned on, the passenger QR was scanned
   with the camera, and offline verification returned ACCEPT with
   "Internet calls while checking that slip: 0".
+- The same QR was scanned a second time on the gate phone before
+  settlement, and offline verification returned REJECT because that slip
+  had already been accepted at this gate. Nothing extra was queued. This
+  duplicate rejection is visible in the gate phone screen recording.
 - After airplane mode was switched off on the gate phone, the queued slip
   settled on Stellar testnet: 1 slip, 0.5 USDC, gate 101, Pass 24,
   nonce 1, accepted 27 December 2026 08:57:30 WIB, settled 08:58:20 WIB.
@@ -33,8 +37,9 @@ https://drive.google.com/drive/folders/1UmloC5ogogr83MMZD_5mr8Jwj9RoHy-g
 
 This proves the two-physical-phone format: camera QR scan, real airplane
 mode on both devices, local offline verification with zero internet calls,
-and on-chain settlement of the queued slip. It does not prove a venue
-operator in live operations, real passengers, real money, crowd throughput
-at a gate, or mainnet deployment. A duplicate second scan in this run is
-not claimed here; duplicate rejection is proven separately in the
-outside-operator run (docs/outside-tester.md) and the attack tour.
+duplicate rejection of a second scan at the same gate, and on-chain
+settlement of the queued slip. It does not prove a venue operator in live
+operations, real passengers, real money, crowd throughput at a gate, or
+mainnet deployment. Duplicate rejection at one gate also does not prevent
+two disconnected gates from each accepting a valid slip; locked funds and
+caps bound what can settle, as stated in docs/limits.md.
