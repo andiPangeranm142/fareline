@@ -72,7 +72,7 @@ its CAP-84 muxed W payout address, so transfer events name the gate.
   CA6BYLRJGOGGWWKSUZIJGZG33ZV3HC35WRL3CWU24LBD6THVEZLVV5CS
 - Gate 101 settle: 1bd791c34a74f2470039fbd38a6c7a57bb266a6c9a216e46495cbbdcb2bd8fdb
 - Gate 102 settle: 3618331a1ee6f397828b7777fd2d5b602d5229b95315ecf73d5119a57922bdcf
-- App tests: 38 passing, `cd app && npm test`
+- App tests: 64 passing, `cd app && npm test`
 - Contract tests: 23 passing, `cargo test` at the repo root
 - Run the demo locally: `cd app && npm install && npm run dev`
 

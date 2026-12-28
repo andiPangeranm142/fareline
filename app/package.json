@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "test": "node --test test/slip.test.js test/network-counter.test.js test/property.test.js test/records.test.js test/keystore.test.js test/queue-backup.test.js test/batch-plan.test.js test/risk.test.js test/fuzz.test.js",
+    "test": "node --test test/slip.test.js test/network-counter.test.js test/property.test.js test/records.test.js test/keystore.test.js test/queue-backup.test.js test/batch-plan.test.js test/risk.test.js test/fuzz.test.js test/ttl.test.js",
     "qa": "node scripts/qa.mjs",
     "benchmark": "node scripts/benchmark.mjs"
   },

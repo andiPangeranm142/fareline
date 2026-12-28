@@ -20,7 +20,9 @@ import {
   buildReceipt, evaluatePassInvariant, formatSyncAge, INVARIANT_STATEMENT,
   isSyncStale, mergeReceipts, passHeadroom, receiptsToCsv
 } from './records.js';
-import { parseQueueBackup, serializeQueueBackup } from './queue-backup.js';
+import {
+  parseAnyQueueBackup, serializeEncryptedQueueBackup, serializeQueueBackupWithChecksum
+} from './queue-backup.js';
 import { planSettlement } from './batch-plan.js';
 import { decryptSecrets, encryptSecrets } from './keystore.js';
 import { recommendedCap, simulateMultiGateRace } from './risk.js';
@@ -170,7 +172,7 @@ function render() {
       <div class="proof-strip" aria-label="Verified proof, each item opens its evidence">
         <button type="button" id="proof-trial"><strong>0</strong> network calls while checking <span class="proof-action">Run trial</span></button>
         <a href="https://youtu.be/a-hh3QT08rU" target="_blank" rel="noreferrer"><strong>2 phones</strong> in airplane mode <span class="proof-action">Watch video</span></a>
-        <a href="https://github.com/andiPangeranm142/fareline/actions/workflows/ci.yml" target="_blank" rel="noreferrer"><strong>38 + 23</strong> app and contract tests <span class="proof-action">View CI</span></a>
+        <a href="https://github.com/andiPangeranm142/fareline/actions/workflows/ci.yml" target="_blank" rel="noreferrer"><strong>64 + 23</strong> app and contract tests <span class="proof-action">View CI</span></a>
         <a href="https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd" target="_blank" rel="noreferrer"><strong>Settled</strong> on Stellar testnet <span class="proof-action">View transaction</span></a>
       </div>
       <nav class="route-line" role="tablist" aria-label="FareLine roles">
@@ -342,9 +344,15 @@ function gatePanel() {
     <div id="queue-slot"></div>
     <div class="btn-row"><button class="btn" id="settle-batch">Settle queued batch on chain</button></div>
     <h3>Queue backup, so a dead gate phone cannot strand fares</h3>
-    <p class="muted">Export the accepted-but-unsettled slips to a JSON file and keep it with the shift records. Import it on a replacement gate: every slip is shape-checked, duplicates and already-accepted slips are skipped and reported, and slips for a synced pass are re-verified offline before they join the queue.</p>
+    <p class="muted">Export the accepted-but-unsettled slips to a JSON file and keep it with the shift records. The encrypted backup is sealed with a passphrase and carries a checksum, so a corrupt or changed file is rejected instead of half-imported. Import it on a replacement gate: every slip is shape-checked, duplicates and already-accepted slips are skipped and reported, and slips for a synced pass are re-verified offline before they join the queue. Older plain backups still import.</p>
+    <label class="field" for="backup-passphrase">Backup passphrase (at least 12 characters, a phrase, not a PIN)</label>
+    <input type="password" id="backup-passphrase" autocomplete="off" placeholder="Passphrase for export and import">
+    <label class="field" for="backup-passphrase-confirm">Repeat passphrase (only needed to export encrypted)</label>
+    <input type="password" id="backup-passphrase-confirm" autocomplete="off" placeholder="Same passphrase again">
+    <p class="muted small">Keep the passphrase apart from the backup file. If it is lost, the encrypted backup cannot be opened and there is no reset. A plain backup needs no passphrase, but anyone who finds that file can read every slip in it.</p>
     <div class="btn-row">
-      <button class="btn ghost" id="export-queue">Export queue backup (JSON)</button>
+      <button class="btn" id="export-queue-encrypted">Export encrypted backup</button>
+      <button class="btn ghost" id="export-queue">Export plain backup (unencrypted)</button>
       <label class="btn ghost" for="import-queue-file">Import queue backup</label>
       <input type="file" id="import-queue-file" accept="application/json,.json" hidden>
     </div>
@@ -1654,23 +1662,54 @@ function bind() {
 
   $('gate-select').addEventListener('change', () => refreshGate());
 
-  $('export-queue').addEventListener('click', () => {
-    clearStatus('queue-backup-status');
-    if (!state.queue.length) {
-      status('queue-backup-status', 'info', 'Queue is empty. Accept a slip first, then export the backup.');
-      return;
-    }
-    const blob = new Blob([serializeQueueBackup(state.queue, state.seenNullifiers)], { type: 'application/json;charset=utf-8' });
+  const downloadBackup = (text, filename) => {
+    const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `fareline-gate-queue-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = filename;
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    status('queue-backup-status', 'success',
-      `Queue backup downloaded with ${state.queue.length} slip${state.queue.length === 1 ? '' : 's'}. Keep it with the shift records: it is the only copy of these unsettled fares if this phone dies.`);
+  };
+  const backupDay = () => new Date().toISOString().slice(0, 10);
+  const queueEmptyForBackup = () => {
+    if (state.queue.length) return false;
+    status('queue-backup-status', 'info', 'Queue is empty. Accept a slip first, then export the backup.');
+    return true;
+  };
+
+  $('export-queue-encrypted').addEventListener('click', async (event) => {
+    clearStatus('queue-backup-status');
+    if (queueEmptyForBackup()) return;
+    const passphrase = $('backup-passphrase').value;
+    if (passphrase !== $('backup-passphrase-confirm').value) {
+      status('queue-backup-status', 'error',
+        'The two passphrases do not match, so nothing was exported. Type the same passphrase in both fields: a typo here would lock the backup for good.');
+      return;
+    }
+    try {
+      const text = await runButton(event.currentTarget, 'Encrypting backup', () =>
+        serializeEncryptedQueueBackup(state.queue, state.seenNullifiers, passphrase));
+      downloadBackup(text, `fareline-gate-queue-encrypted-${backupDay()}.json`);
+      $('backup-passphrase').value = '';
+      $('backup-passphrase-confirm').value = '';
+      status('queue-backup-status', 'success',
+        `Encrypted queue backup downloaded with ${state.queue.length} slip${state.queue.length === 1 ? '' : 's'} and a checksum. Keep the file with the shift records and the passphrase somewhere else: together they are the only copy of these unsettled fares if this phone dies, and a lost passphrase cannot be reset.`);
+    } catch (error) { status('queue-backup-status', 'error', esc(error.message)); }
+  });
+
+  $('export-queue').addEventListener('click', async (event) => {
+    clearStatus('queue-backup-status');
+    if (queueEmptyForBackup()) return;
+    try {
+      const text = await runButton(event.currentTarget, 'Writing backup', () =>
+        serializeQueueBackupWithChecksum(state.queue, state.seenNullifiers));
+      downloadBackup(text, `fareline-gate-queue-${backupDay()}.json`);
+      status('queue-backup-status', 'success',
+        `Plain queue backup downloaded with ${state.queue.length} slip${state.queue.length === 1 ? '' : 's'} and a checksum. It is not encrypted: anyone who finds the file can read the slips, so keep it with the shift records and prefer the encrypted backup.`);
+    } catch (error) { status('queue-backup-status', 'error', esc(error.message)); }
   });
 
   $('import-queue-file').addEventListener('change', async (event) => {
@@ -1679,8 +1718,9 @@ function bind() {
     event.target.value = '';
     if (!file) return;
     try {
-      const parsed = parseQueueBackup(await file.text(), {
-        queue: state.queue, seenNullifiers: state.seenNullifiers
+      const parsed = await parseAnyQueueBackup(await file.text(), {
+        queue: state.queue, seenNullifiers: state.seenNullifiers,
+        passphrase: $('backup-passphrase').value || undefined
       });
       const added = [];
       const rejected = [...parsed.skipped.map((skip) => skip.reason)];
@@ -1704,9 +1744,16 @@ function bind() {
       }
       save();
       refreshGate();
+      $('backup-passphrase').value = '';
+      $('backup-passphrase-confirm').value = '';
       const unsynced = added.filter((slip) => !state.syncedPasses[String(slip.passId)]).length;
+      const source = parsed.encrypted
+        ? ' from an encrypted backup whose checksum verified'
+        : parsed.checksumVerified
+          ? ' from a plain backup whose checksum verified'
+          : ' from an older plain backup with no checksum to verify';
       status('queue-backup-status', added.length ? 'success' : 'error',
-        `Imported ${added.length} slip${added.length === 1 ? '' : 's'} into the queue.${unsynced ? ` ${unsynced} belong to passes this gate has not synced, so they were shape-checked only; sync those passes while online, and the vault checks every signature and cap at settlement either way.` : ''}${rejected.length ? `<br>Skipped ${rejected.length}:<br>${rejected.map(esc).join('<br>')}` : ''}`);
+        `Imported ${added.length} slip${added.length === 1 ? '' : 's'} into the queue${source}.${unsynced ? ` ${unsynced} belong to passes this gate has not synced, so they were shape-checked only; sync those passes while online, and the vault checks every signature and cap at settlement either way.` : ''}${rejected.length ? `<br>Skipped ${rejected.length}:<br>${rejected.map(esc).join('<br>')}` : ''}`);
     } catch (error) { status('queue-backup-status', 'error', esc(error.message)); }
   });
 

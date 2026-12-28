@@ -27,7 +27,7 @@ before. Payouts can only reach the gate payout registered on chain.
 | Gate stays offline past the 7 day settlement grace | Vault refuses late settlement | Operator |
 | Passenger refunds after pass expiry while a gate still holds unsettled slips | Refund closes the pass, so late settlement inside the grace window is rejected with PassClosed. Proven by contract test and the pass 19 refund proof | Operator. Mitigation: settle before pass expiry; the gate queue clock warns |
 | One poison slip in a gate queue | Vault batch is atomic and rejects whole, consuming no nullifiers. The gate preflights chunks of at most 32 by simulation, quarantines the bad slip with its vault reason, and settles the rest | Nobody, once the gate preflights |
-| Pass left untouched beyond the persistent TTL extension | Entries extend to 500,000 ledgers on write, roughly 29 days at 5 second closes. Demo passes live 7 days or less. A 90 day maximum-lifetime pass needs entries touched or restored, or a production TTL policy covering expiry plus grace | Operator and passenger, only for long untouched passes |
+| Pass left untouched beyond persistent TTL | New testnet entries start at 120,960 ledgers (about 7 days); writes extend to 500,000 only below the 100,000 threshold. A fresh 7 day pass plus grace needs the TTL keeper (`app/scripts/ttl-keeper.mjs`), measured live on pass 24 and archived pass 1 | Operator and passenger if keeper is not run; archived entries need restore |
 | Operator admin key compromised | Admin can pause new passes only. Settlement and refund stay open, fares and payouts immutable | Nobody loses locked funds |
 | Gate owner key compromised | Payout cannot move. New gate id required for a new payout | Nobody |
 | Route creator key compromised | Fare cannot change. Route can be deactivated, which stops future settlement of its slips | Operator must watch route state; deactivation is visible on chain |
@@ -45,11 +45,14 @@ before. Payouts can only reach the gate payout registered on chain.
   expired and been refunded.
 - Keep total caps close to a few days of fares per passenger.
 - Keep pass expiry short for event passes, longer for commuter passes.
-- Export the gate queue backup at shift end and after busy periods. The
-  backup file holds the accepted-but-unsettled slips; importing it on a
-  replacement gate validates every slip and skips duplicates. Treat the
-  file like cash in transit: whoever holds it can submit settlement, but
-  funds can only reach the registered gate payout.
+- Export the encrypted gate queue backup at shift end and after busy
+  periods. Passphrase backup uses PBKDF2 plus AES-GCM with checksum
+  verification; plain export remains available, labelled unencrypted, for
+  compatibility. Importing on a replacement gate validates every slip and
+  skips duplicates, so recovery cannot pay a slip twice; the vault
+  nullifier is the final guard. Treat file plus passphrase like cash in
+  transit: whoever holds both can submit settlement, but funds can only
+  reach the registered gate payout.
 - Sync gate registries and settle batches daily. Settlement also refreshes
   the settled total gates use for the offline cap check. The gate shows its
   sync age and warns when the registry is older than 15 minutes, because

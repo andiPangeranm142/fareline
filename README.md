@@ -39,7 +39,7 @@ USDC trustline if needed and swaps 10 test XLM for at least 6 USDC on the
 Stellar DEX testnet order book, and stops with an honest error if the swap
 fails. Test XLM only pays fees and funds that swap.
 Production build: `npm run build`. App tests: `npm test` in `app/`
-(38 tests). Contract tests: `cargo test` at the repo root (23 tests,
+(64 tests). Contract tests: `cargo test` at the repo root (23 tests,
 Rust toolchain required).
 
 Judge path, one screen: open the live demo and press **Run the full trial**
@@ -61,7 +61,7 @@ keys. Demo keys live only in that browser with no backup or restore
 flow: clearing site data loses the organizer key that refunds unspent
 event pass funds after expiry, so keep the browser profile until passes
 expire and refunds are done. Demo keys can optionally be PIN encrypted
-in the browser. The gate queue exports to a JSON backup file and imports on a replacement gate with validation and duplicate skipping, the passenger ticket opens a full-screen large QR, camera scanning falls back to a local QR decoder where BarcodeDetector is unavailable, and the gate shows remaining locked balance, remaining cap and the registered payout for the selected gate. The Pilot
+in the browser. The gate queue exports to a passphrase-encrypted backup file (PBKDF2 plus AES-GCM, checksum verified, plain export still available and labelled unencrypted) and imports on a replacement gate with validation and duplicate skipping, the passenger ticket opens a full-screen large QR, camera scanning falls back to a local QR decoder where BarcodeDetector is unavailable, and the gate shows remaining locked balance, remaining cap and the registered payout for the selected gate. The Pilot
 stop shows the operator pilot plan, and the Limits stop runs tamper and
 chain replay attacks.
 
@@ -87,13 +87,13 @@ testnet XLM deployment is historical, archived in
 | Replay of a settled slip is rejected | Simulation after settlement returns the nullifier error, recorded in docs/proof.json. The Limits stop repeats this live. |
 | Refund after expiry and closed-pass rejection | Pass 19, a short lived four minute proof pass, locked 2 USDC ([tx `4814acd1...`](https://stellar.expert/explorer/testnet/tx/4814acd18ea957ca74aa104eb82fed7ea037e865d0ed9a2a09c90d8b7fe431d4)), one 0.50 USDC slip settled ([tx `194f3b59...`](https://stellar.expert/explorer/testnet/tx/194f3b5946012eab8d6b5b026395723ea839b51004987beac8eda3281682d7ea)), the remaining 1.50 USDC refunded after expiry ([tx `eb470113...`](https://stellar.expert/explorer/testnet/tx/eb470113f84fa78b8cd7deee423d122fd713aad22c5e5e97d51c66af5578fc93)). A second slip from the closed pass was then rejected by the gate registry check and by the vault with PassClosed, landing on chain as failed [tx `5abe6eb8...`](https://stellar.expert/explorer/testnet/tx/5abe6eb85705beef2eb3a00ced9927f59d27d6a3677b733f17486e233e999c90). Record: [docs/refund-proof.json](docs/refund-proof.json), rerun with `node app/scripts/refund-proof.mjs` |
 | Contract tests, including attack cases | 23 tests pass (22 vault, 1 merchant): `cargo test` ([contracts/fare-vault/src/test.rs](contracts/fare-vault/src/test.rs)) |
-| App logic tests | 38 tests pass: `cd app && npm test` (slip logic, seeded property tests, receipts and CSV escaping, sync freshness, invariant, PIN keystore, network-attempt counter, queue backup, pass headroom, gate batch isolation and operator risk arithmetic) |
+| App logic tests | 64 tests pass: `cd app && npm test` (slip logic, seeded property tests, receipts and CSV escaping, sync freshness, invariant, PIN keystore, network-attempt counter, queue backup, pass headroom, gate batch isolation and operator risk arithmetic) |
 | End-to-end demo path with fresh accounts | `node app/scripts/e2e.mjs` funds, locks, signs, verifies offline, settles, proves replay and tamper rejection |
 | Passenger and gate as separate processes | `node app/scripts/two-session/run.mjs` runs the passenger to exit, then the gate as a second process that syncs its registry from chain events, verifies the slip offline under a network guard, and settles. Recorded run and limits: [docs/two-session-proof.md](docs/two-session-proof.md) |
 | Outside tester run (two browser profiles, not two phones) | Maskur, a real outside operator/user, ran the written guide himself on 21 Dec 2026: Pass 8, offline ACCEPT with 0 internet calls while checking, duplicate REJECT, settle [tx `e4631437...`](https://stellar.expert/explorer/testnet/tx/e4631437518586db2e1477a3d2a99647a36c1b7a01f461857d2b5f9387a26ccc) 0.5 USDC at gate 101, about 6 minutes, ease 6/10. His criticism and the fixes it caused: [docs/outside-tester.md](docs/outside-tester.md) |
 | Two physical phones, airplane mode | 27 Dec 2026: Andi on the passenger phone and Ajeng on the gate phone ran FareLine on two physical phones. The gate phone synced Pass 24 while online, then both phones went to airplane mode; the gate scanned the passenger QR, verified offline with ACCEPT and 0 internet calls while checking, rejected a second scan of the same QR as a duplicate, and settled after signal returned: [tx `d108463d...`](https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd), 0.5 USDC, gate 101, ledger 6462608, successful on Horizon. Screenshots and the gate screen recording: [evidence folder](https://drive.google.com/drive/folders/1UmloC5ogogr83MMZD_5mr8Jwj9RoHy-g). Record and honest scope: [docs/two-phone-proof.md](docs/two-phone-proof.md) |
 | Venue operator tried it and objected | 27 Dec 2026: Sugeng Rahayu, parking attendant in front of Pasar Boja market, Kendal, Central Java, tried FareLine. Signal drops when the market is crowded, worst queue 07.00 to 09.00, biggest objection: it must stay easy for staff who do not use complicated apps, must not make people wait, and needs a clear answer if the gate phone dies or errors. After trying it he said offline use helps, with buttons kept easy. Translated from Indonesian, original kept: [docs/venue-operator.md](docs/venue-operator.md). Not a customer or pilot |
-| Multi-gate offline race, measured | Local rerunnable measurement with real ed25519 slips: 5 offline gates accepted 20 slips worth 10.00 USDC from a pass locked and capped at 5.00, local replay rejected at every gate, collectible 5.00 and uncollectible 5.00 in settlement order. No new on-chain transaction is claimed. Rerun `node app/scripts/multi-gate-race.mjs`, record [docs/multi-gate-race.md](docs/multi-gate-race.md). The Pilot stop turns the same arithmetic into an operator risk calculator |
+| Multi-gate offline race, measured | Deterministic rerunnable matrix, 13 scenarios with real ed25519 slips verified offline per gate: gates 2/5/10, fares 0.10 to 2.00 and mixed, locked versus cap both ways, settlement order forward/reverse/round-robin, sync none/registry-only/settle-and-sync. Baseline 5 gates accepted 10.00 USDC, collectible 5.00, uncollectible 5.00. Payout never exceeded min(locked, total cap) in any scenario; order chooses who loses, not how much. No new on-chain transaction is claimed. Rerun `node app/scripts/multi-gate-race.mjs`, record [docs/multi-gate-race.md](docs/multi-gate-race.md) |
 | Pasar Boja pilot kit | Shadow pilot kit built from Sugeng Rahayu objections: three mornings 07.00 to 09.00 beside cash, written loss tolerance, dead-phone queue backup drill, measured queue time and settlement completeness. Ready to run, not agreed or claimed as a pilot: [docs/pilot-kit-pasar-boja.md](docs/pilot-kit-pasar-boja.md) |
 | Offline benchmark and fuzzing | `node app/scripts/benchmark.mjs` signs, decodes and verifies 2,000 slips locally with 0 network calls. The app suite includes a fuzz run of 500 corrupted slip codes, all rejected. Architecture and CAP-84 notes: [docs/architecture.md](docs/architecture.md) |
 | Browser QA of the production build | `node app/scripts/qa.mjs` drives the one-screen trial plus the manual flow at 390px and desktop, asserting the offline counter reads 0 and the queue clock renders |
@@ -131,15 +131,14 @@ Proven by the contract tests and the live proof above, not asserted:
   zone, an active route, slip expiry inside pass expiry, and settlement
   inside the 7 day grace while the pass is open.
 - Each pass and nonce settles at most once while its nullifier entry is
-  live. Nullifiers, passes, routes, gates and totals are persistent
-  entries extended to 500,000 ledgers on every write, roughly 29 days at
-  a 5 second ledger close. That covers the demo pass lifetimes (7 day
-  passenger passes, event passes up to 72 hours) with wide margin. It does
-  not by itself cover the contract maximum pass lifetime of 90 days: a
-  pass left untouched beyond the extension window needs its entries
-  touched or restored before settlement, and a production deployment
-  should either shorten the maximum pass lifetime or extend TTL to cover
-  pass expiry plus grace. This is stated as a bound, not hidden.
+  live. Persistent entries extend to 500,000 ledgers on write only below
+  the 100,000 ledger threshold, and a new testnet entry starts at 120,960
+  ledgers (about 7 days), so a fresh 7 day pass plus grace needs a keeper
+  extension. Measured live 29 Dec 2026: pass 24 had 89,775 ledgers left
+  against a settlement deadline about 210,000 ledgers out, and pass 1 was
+  archived. `node app/scripts/ttl-keeper.mjs --pass 24` monitors
+  liveUntilLedgerSeq against expiry plus grace and can submit
+  ExtendFootprintTTL; anyone may pay. Rules: [docs/settlement-rules.md](docs/settlement-rules.md).
 - Payout can only reach the immutable registered gate payout, a muxed W
   address per seeded gate. With 50 gates the operator still runs one
   merchant contract: each gate id is a mux id, transfer events name the
@@ -216,7 +215,7 @@ Contract rules that carry the product:
 | Working product, 30 | Live demo with a complete passenger, gate and operator flow on testnet. Real lock, real offline signing and verification with the network cut in the app, real batch settlement to W addresses, real reconciliation. Proof table above, e2e script, browser QA script. |
 | Innovation, 25 | Fare vertical rules instead of general offline payments: fixed route fares, zones, gate identity, pass expiry and caps are all enforceable on chain. Muxed contract payout addresses (CAP-84, protocol 30) give per-gate reconciliation from transfer events. Honest risk pricing with runnable attack demos instead of offline double-spend claims. |
 | Market fit, 25 | Built for the places fares actually fail: tunnels, stadiums, rural routes, event gates with dead signal. Operators keep fixed pricing and per-gate books. Passengers need no signal at the gate and no card network. The Pilot stop in the app and [docs/market.md](docs/market.md) lay out three concrete pilot paths (stadium gate, campus shuttle, rural route), a two week shadow-first pilot, pricing labelled as assumption, success targets and what is not proven yet. A real parking gate operator at Pasar Boja market tried it and objected on ease of use and dead-phone recovery ([docs/venue-operator.md](docs/venue-operator.md)). No customer or pilot is claimed. |
-| Code quality, 20 | Two small contracts with one job each, 23 contract tests including forged signature, tamper, replay, cap, atomicity and MAX_BATCH boundary cases, 38 app logic tests including seeded property and fuzz tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, records, keystore, chain and UI modules. |
+| Code quality, 20 | Two small contracts with one job each, 23 contract tests including forged signature, tamper, replay, cap, atomicity and MAX_BATCH boundary cases, 64 app logic tests including seeded property and fuzz tests, typed errors, events, TTL extension, checked arithmetic. Frontend logic separated into slip, records, keystore, chain and UI modules. |
 
 ### Feature value by criterion
 

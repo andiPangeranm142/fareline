@@ -91,7 +91,7 @@ main { max-width: 880px; margin: 0 auto; padding: 18px 16px 56px; }
 .grid { display: grid; gap: 12px; }
 @media (min-width: 680px) { .grid.two { grid-template-columns: 1fr 1fr; } }
 label.field { display: block; font-weight: 700; font-size: 14px; margin: 12px 0 4px; }
-input[type="text"], input[type="number"], select, textarea {
+input[type="text"], input[type="number"], input[type="password"], select, textarea {
   width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
   padding: 11px 12px; background: #fff; color: var(--ink);
 }
@@ -299,7 +299,7 @@ main{padding-top:26px}
 .btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
 .btn.signal{background:var(--signal)}
 .btn.ghost,.btn.danger-ghost{border:3px solid var(--ink)}
-input[type="text"],input[type="number"],select,textarea{border:2.5px solid var(--ink);border-radius:4px;background:#fff}
+input[type="text"],input[type="number"],input[type="password"],select,textarea{border:2.5px solid var(--ink);border-radius:4px;background:#fff}
 .status,.empty,.queue-item,.network-counter{border-radius:4px}
 .status{border:2.5px solid var(--ink)}
 .trial-card{border:3px solid var(--ink);box-shadow:10px 10px 0 var(--punch)}
@@ -556,7 +556,7 @@ main{padding:34px 16px 64px}
 .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid #cfc4a4}
 .btn.ghost:hover{border-color:var(--ink)}
 .btn.danger-ghost{background:#fff;color:var(--reject);border:1.5px solid #eec2c2}
-input[type="text"],input[type="number"],select,textarea{border:1.5px solid #cfc4a4;border-radius:13px;padding:13px 14px;background:#fff;transition:border-color .18s,box-shadow .18s}
+input[type="text"],input[type="number"],input[type="password"],select,textarea{border:1.5px solid #cfc4a4;border-radius:13px;padding:13px 14px;background:#fff;transition:border-color .18s,box-shadow .18s}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,212,0,.28)}
 .status,.empty,.queue-item{border-radius:14px}
 .status{border:1px solid var(--line)}

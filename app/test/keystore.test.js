@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decryptSecrets, encryptSecrets, validatePin } from '../src/keystore.js';
+import {
+  decryptSecrets, decryptWithPassphrase, encryptSecrets,
+  encryptWithPassphrase, validatePassphrase, validatePin
+} from '../src/keystore.js';
 
 const secrets = {
   passengerSecret: 'SDEMO-PASSENGER-SECRET-VALUE',
@@ -33,4 +36,26 @@ test('PIN format is enforced', async () => {
   assert.throws(() => validatePin('1234567890123'), /4 to 12 digits/);
   assert.throws(() => validatePin('12ab'), /4 to 12 digits/);
   await assert.rejects(() => encryptSecrets(secrets, 'ab'), /4 to 12 digits/);
+});
+
+
+test('passphrase policy refuses PINs and short or repeated phrases', () => {
+  assert.equal(validatePassphrase('correct horse battery staple'), 'correct horse battery staple');
+  assert.throws(() => validatePassphrase('2468'), /at least 12 characters/);
+  assert.throws(() => validatePassphrase('short one'), /at least 12 characters/);
+  assert.throws(() => validatePassphrase('12345678901234'), /only digits/);
+  assert.throws(() => validatePassphrase('aaaaaaaaaaaa'), /one repeated character/);
+  assert.throws(() => validatePassphrase(''), /at least 12 characters/);
+  assert.throws(() => validatePassphrase(undefined), /at least 12 characters/);
+});
+
+test('passphrase envelope round trips at 600k iterations and rejects a wrong passphrase', async () => {
+  const blob = await encryptWithPassphrase(secrets, 'correct horse battery staple');
+  assert.equal(blob.iterations, 600000);
+  assert.equal(blob.kdf, 'PBKDF2-SHA256');
+  assert.ok(!JSON.stringify(blob).includes(secrets.gateSecret));
+  assert.deepEqual(await decryptWithPassphrase(blob, 'correct horse battery staple'), secrets);
+  await assert.rejects(
+    () => decryptWithPassphrase(blob, 'wrong horse battery staple'), /Wrong backup passphrase/);
+  await assert.rejects(() => decryptWithPassphrase(blob, ''), /Enter the backup passphrase/);
 });
