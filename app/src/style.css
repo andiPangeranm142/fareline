@@ -745,3 +745,67 @@ a{text-underline-offset:3px}
   .hero-eyebrow,.headline,.lede,.hero-actions,.hero-note,
   .hero-evidence,.flow-rail,.proof-strip{animation:none}
 }
+
+/* One idea per screen: extreme hierarchy, lean copy, proof as scenes.
+   Dark concourse hero, ivory working surface, dark limits scene.
+   Transit identity kept: signal yellow, ink, route line, ticket phones. */
+html,body{overflow-x:clip}
+:root{--muted:#57513f}
+.masthead{padding:30px 16px 10px}
+.hero-grid{padding:44px 0 34px;gap:34px;align-items:center}
+@media(min-width:900px){.hero-grid{grid-template-columns:minmax(0,1.05fr) minmax(380px,.95fr);gap:64px;padding:64px 0 48px}}
+.headline{font-size:clamp(54px,8.2vw,96px);line-height:.98;letter-spacing:-.038em;max-width:none;margin:0 0 22px}
+.lede{font-size:19px;line-height:1.55;max-width:44ch;color:rgba(245,239,221,.88);margin-bottom:30px}
+.hero-cta{padding:17px 32px;font-size:17px}
+.hero-note{margin-top:14px;font-size:14px;color:rgba(245,239,221,.78)}
+.hero-evidence{padding:20px 20px 18px}
+.hero-evidence figcaption{text-align:left;padding:18px 2px 4px}
+.hero-evidence figcaption strong{display:block;font-size:clamp(21px,2.6vw,27px);line-height:1.18;letter-spacing:-.025em;color:#fffdf6;text-wrap:balance}
+.hero-evidence figcaption span{display:block;margin-top:9px;font-size:14px;line-height:1.5;color:rgba(245,239,221,.78)}
+.hero-evidence figcaption a{color:var(--signal);font-weight:800}
+.flow-rail{margin:30px 0 22px;padding:26px 24px 22px}
+.flow-title{font-size:18px}
+.flow-body{font-size:14px;color:rgba(245,239,221,.74)}
+.flow-slip{position:absolute;top:-30px;left:var(--flow-pos);transform:translateX(-50%);
+  padding:4px 10px;border-radius:999px;background:var(--signal);color:var(--ink);
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.04em;white-space:nowrap;
+  box-shadow:0 10px 22px -8px rgba(255,196,0,.7);
+  transition:left var(--dur-slow) var(--ease-in-out-strong)}
+.proof-strip{display:grid;grid-template-columns:repeat(3,1fr)}
+.proof-strip>*{padding:22px 22px 20px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.proof-strip strong{font-size:clamp(38px,5vw,56px);line-height:1;letter-spacing:-.04em;color:var(--signal);margin:0}
+.proof-label{font-size:14.5px;line-height:1.45;color:rgba(245,239,221,.85);max-width:24ch}
+.proof-action{margin-top:10px}
+.route-line{padding:30px 4px 24px}
+main{padding:40px 16px 72px}
+.card{padding:34px;margin-bottom:26px}
+.card h2{font-size:clamp(27px,4vw,38px)}
+.trial-progress{height:6px;border-radius:999px;background:#e7dfc9;overflow:hidden;margin:18px 0 8px}
+.trial-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--signal));
+  transform:scaleX(0);transform-origin:left;transition:transform var(--dur-slow) var(--ease-out)}
+.trial-progress-label{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;color:var(--muted);margin:0 0 14px}
+.limits-summary{background:linear-gradient(165deg,#171b14,#0c0f0d);color:#fffdf6;border-radius:26px;
+  padding:clamp(30px,5vw,52px);margin-bottom:26px;box-shadow:var(--shadow-lg)}
+.limits-summary p{font-size:clamp(26px,4.4vw,42px);line-height:1.16;letter-spacing:-.03em;font-weight:780;margin:0 0 14px;text-wrap:balance}
+.limits-summary p:last-child{margin-bottom:0;color:rgba(245,239,221,.72)}
+.limits-summary mark{background:none;color:var(--signal);font-family:var(--serif);font-style:italic;font-weight:500}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+.masthead :focus-visible{outline-color:var(--signal)}
+@media(max-width:700px){
+  .masthead{padding:20px 14px 6px}
+  .hero-grid{padding:34px 0 26px;gap:36px}
+  .headline{font-size:52px}
+  .lede{font-size:17px;margin-bottom:24px}
+  .hero-actions .btn{flex:1 1 auto;min-height:58px}
+  .proof-strip>*{padding:16px 14px 14px}
+  .proof-label{font-size:13px}
+  .card{padding:24px 18px}
+  main{padding:30px 14px 56px}
+}
+@media(max-width:420px){.headline{font-size:47px}.proof-strip strong{font-size:32px}}
+@media(prefers-reduced-motion:reduce){
+  .flow-slip,.trial-progress span{transition:none}
+}
+.proof-strip strong{white-space:nowrap}
+@media(max-width:420px){.proof-strip strong{font-size:27px}}
+.flow-slip{left:clamp(46px,var(--flow-pos),calc(100% - 46px))}

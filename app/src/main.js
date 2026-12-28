@@ -131,16 +131,14 @@ function render() {
       </div>
       <div class="hero-grid">
         <div class="hero-copy">
-          <p class="hero-eyebrow"><span class="live-dot"></span> Offline fare wallet · Stellar testnet</p>
-          <h1 class="headline">The gate has no signal. <mark>The fare still clears.</mark></h1>
-          <p class="lede">Pay at a station, stadium, or parking gate even when the signal drops. The passenger shows a QR code, the gate checks it offline, and payment settles later on Stellar. A locked balance and spending caps limit the loss if gates stay disconnected.</p>
+          <h1 class="headline">No signal.<br><mark>The fare still clears.</mark></h1>
+          <p class="lede">A passenger shows a signed QR slip. The gate accepts it offline. Stellar settles it later, inside hard caps.</p>
           <div class="hero-actions">
             <button class="btn hero-cta" id="hero-run">Run the full trial</button>
           </div>
-          <p class="hero-note">No wallet needed. Testnet accounts are created in your browser.</p>
+          <p class="hero-note">No wallet. Testnet accounts are created in your browser.</p>
         </div>
-        <figure class="hero-evidence"><span class="float-chip chip-accept">Accept · 0 calls</span><span class="float-chip chip-settled">Settled on Stellar</span>
-          <div class="hero-evidence-head"><span>Real two-phone run</span><strong>Pass 24 · Gate 101</strong></div>
+        <figure class="hero-evidence">
           <div class="hero-evidence-grid">
             <div>
               <img src="/evidence/passenger-pass-24.jpg" width="560" height="580" alt="Passenger phone showing the real Pass 24 City Loop QR fare slip for 0.5 USDC" loading="eager" decoding="async">
@@ -151,16 +149,16 @@ function render() {
               <span>Gate ACCEPT · 0 calls</span>
             </div>
           </div>
-          <figcaption>27 Dec 2026, both phones in airplane mode.</figcaption>
+          <figcaption><strong>Two phones. Airplane mode. One fare accepted, then settled.</strong><span>Pass 24, gate 101, 27 Dec 2026. <a href="https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd" target="_blank" rel="noreferrer">View settlement transaction</a></span></figcaption>
         </figure>
       </div>
       <div class="flow-rail" aria-label="How a fare moves, tap a stage">
-        <div class="flow-track" aria-hidden="true"><span class="flow-pulse"></span></div>
+        <div class="flow-track" aria-hidden="true"><span class="flow-pulse"></span><span class="flow-slip">0.5 USDC slip</span></div>
         ${[
-          ['01', 'Pass locked', 'Funds sit in the vault with hard caps per slip and in total.'],
-          ['02', 'QR slip, offline', 'The passenger phone signs route, fare, gate, nonce and expiry. No signal needed.'],
-          ['03', 'Gate accepts', 'The gate checks the signature locally. Zero network calls, replay rejected on the spot.'],
-          ['04', 'Settles on Stellar', 'Queued slips settle in atomic batches. The vault rechecks every rule before paying the gate.'],
+          ['01', 'Pass locked', 'Locked in the vault, capped hard.'],
+          ['02', 'QR slip, offline', 'Route, fare, gate, nonce, expiry. Signed.'],
+          ['03', 'Gate accepts', 'Checked locally. Replay rejected.'],
+          ['04', 'Settles on Stellar', 'The vault rechecks, then pays.'],
         ].map(([num, title, body], i) => `
         <button type="button" class="flow-stage${i === 0 ? ' active' : ''}" data-flow="${i}" aria-pressed="${i === 0}">
           <span class="flow-node" aria-hidden="true"></span>
@@ -169,11 +167,10 @@ function render() {
           <span class="flow-body">${body}</span>
         </button>`).join('')}
       </div>
-      <div class="proof-strip" aria-label="Verified proof, each item opens its evidence">
-        <button type="button" id="proof-trial"><strong>0</strong> network calls while checking <span class="proof-action">Run trial</span></button>
-        <a href="https://youtu.be/a-hh3QT08rU" target="_blank" rel="noreferrer"><strong>2 phones</strong> in airplane mode <span class="proof-action">Watch video</span></a>
-        <a href="https://github.com/andiPangeranm142/fareline/actions/workflows/ci.yml" target="_blank" rel="noreferrer"><strong>64 + 23</strong> app and contract tests <span class="proof-action">View CI</span></a>
-        <a href="https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd" target="_blank" rel="noreferrer"><strong>Settled</strong> on Stellar testnet <span class="proof-action">View transaction</span></a>
+      <div class="proof-strip" aria-label="Verified proof, each number opens its evidence">
+        <button type="button" id="proof-trial"><strong>0</strong><span class="proof-label">network calls while the gate checks</span><span class="proof-action">Run trial</span></button>
+        <a href="https://youtu.be/a-hh3QT08rU" target="_blank" rel="noreferrer"><strong>2</strong><span class="proof-label">phones in airplane mode, one fare settled</span><span class="proof-action">Watch video</span></a>
+        <a href="https://github.com/andiPangeranm142/fareline/actions/workflows/ci.yml" target="_blank" rel="noreferrer"><strong>64 + 23</strong><span class="proof-label">app and contract tests in CI</span><span class="proof-action">View CI</span></a>
       </div>
       <nav class="route-line" role="tablist" aria-label="FareLine roles">
         ${[['trial', 'Trial'], ['passenger', 'Passenger'], ['gate', 'Gate'], ['operator', 'Operator'], ['pilot', 'Pilot'], ['limits', 'Limits']]
@@ -215,8 +212,10 @@ function trialPanel() {
   return `
   <div class="card trial-card">
     <span class="step-tag">Judge trial, one screen</span>
-    <h2>Passenger to gate to settlement, without switching stops</h2>
-    <p class="muted">One guided testnet run, with the transaction link at each on-chain step.</p>
+    <h2>One run. Passenger to settlement.</h2>
+    <p class="muted">Seven steps, transaction link at each on-chain step.</p>
+    <div class="trial-progress" aria-hidden="true"><span id="trial-progress-fill"></span></div>
+    <p class="trial-progress-label" id="trial-progress-label">Step 0 of 7</p>
     <div class="trial-state" id="trial-state" role="status"><span class="trial-state-dot"></span><strong>Ready</strong><span>Press Run the full trial. Each step updates here.</span></div>
     <ol class="trial-steps" id="trial-steps">
       <li data-step="accounts"><span class="trial-dot"></span><div><strong>Fund demo accounts</strong><span class="trial-detail">Friendbot test XLM for fees and the USDC swap, no wallet needed.</span></div></li>
@@ -553,6 +552,11 @@ function pilotPanel() {
 
 function limitsPanel() {
   return `
+  <div class="limits-summary">
+    <p>Replay and tampering are rejected.</p>
+    <p>Cross-gate double-spend is <mark>bounded by caps</mark>, not erased.</p>
+    <p>Settle in time, or the fare is lost.</p>
+  </div>
   <div class="card honest">
     <h2>What FareLine guarantees, and what it does not</h2>
     <p>Offline double-spend across two gates that never talk to each other cannot be prevented by cryptography alone. Any product claiming otherwise is hiding the risk somewhere. FareLine prices the risk instead of pretending it away.</p>
@@ -1329,11 +1333,21 @@ function renderAttackTour(results, slip) {
     </ul>`;
 }
 
+function updateTrialProgress() {
+  const items = [...document.querySelectorAll('#trial-steps li')];
+  const done = items.filter((item) => item.className === 'done').length;
+  const fill = $('trial-progress-fill');
+  const label = $('trial-progress-label');
+  if (fill) fill.style.transform = `scaleX(${items.length ? done / items.length : 0})`;
+  if (label) label.textContent = `Step ${done} of ${items.length}`;
+}
+
 function setTrialStep(step, stateName, detail) {
   const item = document.querySelector(`#trial-steps [data-step="${step}"]`);
   if (!item) return;
   item.className = stateName;
   if (detail) item.querySelector('.trial-detail').innerHTML = detail;
+  updateTrialProgress();
 }
 
 function setTrialState(kind, title, detail) {
@@ -1354,6 +1368,7 @@ async function runTrial(button) {
     return;
   }
   document.querySelectorAll('#trial-steps li').forEach((item) => { item.className = ''; });
+  updateTrialProgress();
   const route = routes()[0];
   const gate = gates()[0];
   setTrialState('running', 'Running', 'Funding accounts, locking the pass, checking offline, then settling.');
