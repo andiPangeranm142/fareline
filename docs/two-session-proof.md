@@ -58,7 +58,7 @@ the deployed testnet vault
 
 The totals include earlier demo settlements on the same gate and route, so
 the delta, not the absolute number, is the evidence for this run. The same
-record is in `docs/proof.json` under `twoSessionProof`.
+record is in `docs/proof-xlm.json` under `twoSessionProof`.
 
 ## Reproduce it
 

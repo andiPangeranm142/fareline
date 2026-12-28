@@ -1,7 +1,7 @@
 # FareLine rival audit: Stellar Hacks Full Orbit
 
-Date checked: 20 December 2026. Public sources only. No login was used for
-this audit.
+Field checked: 20 December 2026. FareLine evidence notes updated
+28 December 2026. Public sources only. No login was used for this audit.
 
 ## Scope and honesty note
 
@@ -266,19 +266,19 @@ implementation direction, ordered by expected judging value.
    organizer locks funds and issues short lived passes for a venue series,
    with route and gate rules fixed by the vault. This widens market fit
    inside the vertical instead of chasing general aid payments.
-5. Stablecoin balance proof if it can be done honestly. The vault already
+5. Stablecoin balance proof: done with Circle testnet USDC, see README. The vault already
    takes a SEP-41 token address at deployment. A real testnet stablecoin
    lock and settlement would close the clearest proof gap against
    NoSignal Pay and Tillfront. If no balance can be obtained, keep saying
    so plainly and do not simulate one.
-6. Two physical phone evidence. A short unedited clip or dated screenshots
+6. Two physical phone evidence: done 27 December 2026, docs/two-phone-proof.md. A short unedited clip or dated screenshots
    of passenger phone, gate phone in airplane mode, accept verdict, replay
    refusal, and settlement after reconnect would answer the exact doubt a
    skeptical judge has. Simulated offline mode must be labelled simulated.
-7. Receipt trail per slip. One view from slip fields to gate checks to
+7. Receipt trail per slip: done in the Operator view with CSV export. One view from slip fields to gate checks to
    batch transaction to muxed payout address to operator total. Policy Pay
    and Titian show that traceability reads as trust.
-8. Freshness indicator for gate sync. Show when the pass registry was last
+8. Freshness indicator for gate sync: done, with a stale warning. Show when the pass registry was last
    synced and what settled total the gate used for its offline cap check.
    This turns the residual race bound into a managed operator control.
 9. Passkey only as roadmap until it runs. Veil, Tillfront, and Policy Pay
@@ -306,7 +306,8 @@ stated plainly, and demonstrated with runnable tamper and replay attacks.
 
 - A readable DoraHacks build list, or a rival repository that enters the
   fare vertical directly.
-- FareLine stablecoin proof, two phone proof, or a named operator tester.
+- A live venue pilot, real passengers, or mainnet operation. Stablecoin,
+  two phone, and named operator evidence already exist and are linked above.
 - NoSignal Pay adding multi vendor passes, or FareLine adding a one screen
   trial. Either move changes the direct comparison.
 - Any rival separating pre hackathon foundation from new work less clearly

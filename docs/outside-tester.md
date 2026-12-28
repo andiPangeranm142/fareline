@@ -47,10 +47,10 @@ scanning or real-device airplane mode.
    and explains that zero means the check happened on the device with no
    signal used.
 
-Still open from his feedback: bigger QR for scanning, queue backup if the
-phone dies, remaining locked and cap shown at the gate, payout address
-explained in operator words, and handling the same slip accepted at two
-gates before settlement. No venue operator has run FareLine in live operations yet. Physical-phone and camera evidence was added later, on 27 December 2026, in docs/two-phone-proof.md.
+Still open from his feedback: handling the same slip accepted at two
+gates before settlement, which is bounded by locked funds and caps rather
+than prevented. The other items he raised were closed in the follow-up
+fixes below. No venue operator has run FareLine in live operations yet. Physical-phone and camera evidence was added later, on 27 December 2026, in docs/two-phone-proof.md.
 
 ## Follow-up fixes from the same feedback
 

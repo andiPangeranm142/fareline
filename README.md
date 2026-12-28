@@ -66,7 +66,7 @@ chain replay attacks.
 ## Proof
 
 Everything below is on Stellar testnet and can be checked in the explorer.
-Full machine readable record: [docs/proof.json](docs/proof.json), with the
+Machine readable deployment and early proof record: [docs/proof.json](docs/proof.json), with the
 stablecoin record in [docs/stablecoin-proof.json](docs/stablecoin-proof.json)
 and the write-up in [docs/stablecoin.md](docs/stablecoin.md). The earlier
 testnet XLM deployment is historical, archived in
