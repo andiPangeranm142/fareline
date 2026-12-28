@@ -120,8 +120,31 @@ function render() {
         </div>
         <div class="network-badge">Testnet demo</div>
       </div>
-      <h1 class="headline">The gate has no signal. <mark>The fare still clears.</mark></h1>
-      <p class="lede">Lock funds in a Soroban vault, sign fare slips offline, settle in batches to a muxed address per gate. The guarantee is locked funds plus hard caps.</p>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1 class="headline">The gate has no signal. <mark>The fare still clears.</mark></h1>
+          <p class="lede">Lock funds in a Soroban vault, sign fare slips offline, then settle in batches to a muxed address per gate. The guarantee is locked funds plus hard caps.</p>
+          <div class="hero-actions">
+            <button class="btn hero-cta" id="hero-run">Run the full trial</button>
+            <a class="btn ghost" href="https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd" target="_blank" rel="noreferrer">View settlement proof</a>
+          </div>
+          <p class="hero-note">No wallet needed. Testnet accounts are created in your browser.</p>
+        </div>
+        <div class="hero-pass" aria-label="Fare pass, QR slip and gate acceptance">
+          <div class="hero-pass-head"><span>Fare pass</span><strong>0.50 USDC</strong></div>
+          <div class="hero-pass-body">
+            <svg class="hero-qr" viewBox="0 0 100 100" role="img" aria-label="QR fare slip illustration"><rect width="100" height="100" fill="#fff"/><g fill="#141310"><path d="M8 8h24v24H8zM14 14h12v12H14zM68 8h24v24H68zM74 14h12v12H74zM8 68h24v24H8zM14 74h12v12H14z"/><path d="M42 8h8v8h-8zM56 16h6v14h-6zM40 28h16v8H40zM8 42h14v8H8zM30 42h8v18h-8zM46 46h18v8H46zM72 42h8v16h-8zM86 48h6v18h-6zM44 64h8v12h-8zM60 62h14v8H60zM82 74h10v8H82zM42 84h18v8H42zM68 82h8v10h-8z"/></g><rect x="17" y="17" width="6" height="6" fill="#fff"/><rect x="77" y="17" width="6" height="6" fill="#fff"/><rect x="17" y="77" width="6" height="6" fill="#fff"/></svg>
+            <dl><div><dt>Route</dt><dd>City Loop</dd></div><div><dt>Gate</dt><dd>Central Station A</dd></div><div><dt>Cap</dt><dd>5 USDC locked</dd></div></dl>
+          </div>
+          <div class="hero-gate"><span>Gate check, offline</span><strong>Accept · 0 calls</strong></div>
+        </div>
+      </div>
+      <div class="proof-strip" aria-label="Verified proof">
+        <span><strong>0</strong> network calls while checking</span>
+        <span><strong>2 phones</strong> in airplane mode</span>
+        <span><strong>38 + 23</strong> app and contract tests</span>
+        <a href="https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd" target="_blank" rel="noreferrer"><strong>Settled</strong> on Stellar testnet</a>
+      </div>
       <nav class="route-line" role="tablist" aria-label="FareLine roles">
         ${[['trial', 'Trial'], ['passenger', 'Passenger'], ['gate', 'Gate'], ['operator', 'Operator'], ['pilot', 'Pilot'], ['limits', 'Limits']]
           .map(([id, label], i) => `<button class="station" role="tab" data-tab="${id}" aria-selected="${i === 0}"><span class="dot"></span>${label}</button>`).join('')}
@@ -138,11 +161,13 @@ function render() {
     <section class="panel" id="panel-limits">${limitsPanel()}</section>
   </main>
   <footer>
-    <div class="card">
-      <p><strong>Testnet only.</strong> Accounts are created in your browser and funded by Friendbot. Before a pass opens, the app adds a USDC trustline if needed and swaps 10 test XLM for at least 6 Circle testnet USDC on the DEX, stopping with an error if the swap fails. Secrets stay in this browser, optionally PIN encrypted. Never use these accounts on mainnet.</p>
-      <p>Vault contract <a href="${explorerContract(config.vaultContract)}" target="_blank" rel="noreferrer" class="mono">${esc(config.vaultContract)}</a><br>
-      Merchant contract <a href="${explorerContract(config.merchantContract)}" target="_blank" rel="noreferrer" class="mono">${esc(config.merchantContract)}</a><br>
-      Token ${esc(config.tokenLabel)} <span class="mono">${esc(config.tokenContract)}</span></p>
+    <div class="card footer-card">
+      <p><strong>Testnet only.</strong> Browser accounts are funded by Friendbot, with Circle USDC (Stellar testnet) for fares. Secrets stay in this browser, optionally PIN encrypted. Never use these accounts on mainnet.</p>
+      <p class="contract-links">Contracts:
+        <a href="${explorerContract(config.vaultContract)}" target="_blank" rel="noreferrer" title="${esc(config.vaultContract)}">Vault ${esc(config.vaultContract.slice(0, 8))}…</a>
+        <a href="${explorerContract(config.merchantContract)}" target="_blank" rel="noreferrer" title="${esc(config.merchantContract)}">Merchant ${esc(config.merchantContract.slice(0, 8))}…</a>
+        <span title="${esc(config.tokenContract)}">Token ${esc(config.tokenContract.slice(0, 8))}…</span>
+      </p>
       <div class="btn-row"><button class="btn danger-ghost" id="reset-demo">Reset demo data in this browser</button></div>
     </div>
   </footer>`;
@@ -162,6 +187,7 @@ function trialPanel() {
     <span class="step-tag">Judge trial, one screen</span>
     <h2>Passenger to gate to settlement, without switching stops</h2>
     <p class="muted">One guided testnet run, with the transaction link at each on-chain step.</p>
+    <div class="trial-state" id="trial-state" role="status"><span class="trial-state-dot"></span><strong>Ready</strong><span>Press Run the full trial. Each step updates here.</span></div>
     <ol class="trial-steps" id="trial-steps">
       <li data-step="accounts"><span class="trial-dot"></span><div><strong>Fund demo accounts</strong><span class="trial-detail">Friendbot test XLM for fees and the USDC swap, no wallet needed.</span></div></li>
       <li data-step="lock"><span class="trial-dot"></span><div><strong>Lock fare funds</strong><span class="trial-detail">Soroban vault pass with device key and hard caps.</span></div></li>
@@ -876,7 +902,7 @@ function refreshOperatorStatic() {
 function switchTab(id) {
   document.querySelectorAll('.station').forEach((el) => el.setAttribute('aria-selected', String(el.dataset.tab === id)));
   document.querySelectorAll('.panel').forEach((el) => el.classList.toggle('active', el.id === `panel-${id}`));
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('main')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function renderChecks(slotId, checks) {
@@ -1274,11 +1300,19 @@ function setTrialStep(step, stateName, detail) {
   if (detail) item.querySelector('.trial-detail').innerHTML = detail;
 }
 
+function setTrialState(kind, title, detail) {
+  const el = $('trial-state');
+  if (!el) return;
+  el.className = `trial-state ${kind}`;
+  el.innerHTML = `<span class="trial-state-dot"></span><strong>${esc(title)}</strong><span>${esc(detail)}</span>`;
+}
+
 async function runTrial(button) {
   clearStatus('trial-status');
   $('trial-result').innerHTML = '';
   $('attack-tour').innerHTML = '';
   if (isLocked()) {
+    setTrialState('failed', 'Locked', 'Unlock the demo keys at the Passenger stop, then run again.');
     status('trial-status', 'error', 'Demo keys are PIN locked. Unlock them at the Passenger stop, then run the trial. Without PIN protection the trial stays one click.');
     switchTab('passenger');
     return;
@@ -1286,6 +1320,7 @@ async function runTrial(button) {
   document.querySelectorAll('#trial-steps li').forEach((item) => { item.className = ''; });
   const route = routes()[0];
   const gate = gates()[0];
+  setTrialState('running', 'Running', 'Funding accounts, locking the pass, checking offline, then settling.');
   try {
     setTrialStep('accounts', 'running');
     await runButton(button, 'Running trial', async () => {
@@ -1352,6 +1387,7 @@ async function runTrial(button) {
       refreshGate();
       // Leave the Operator invariant panel loaded with live chain state.
       loadInvariant(state.pass.id).then(renderInvariant).catch(() => {});
+      setTrialState('done', 'Complete', `Offline check used ${verdict.networkAttempts} network calls. Settlement and attack tour finished.`);
       $('trial-result').innerHTML = `<div class="status show success">Trial complete: verified offline with ${verdict.networkAttempts} internet calls while checking, settled on chain, ${rejected} of ${attacks.length} attacks rejected.<br>${txLink(settled.hash)}</div>`;
     });
   } catch (error) {
@@ -1363,6 +1399,7 @@ async function runTrial(button) {
     const toggle = $('offline-toggle');
     if (toggle) toggle.checked = false;
     document.querySelectorAll('#trial-steps li.running').forEach((item) => { item.className = 'failed'; });
+    setTrialState('failed', 'Stopped', 'The steps below show how far it got. Run again to retry.');
     status('trial-status', 'error', `${esc(error.message)} Steps above show how far it got. Run again to retry.`);
   }
 }
@@ -1392,6 +1429,7 @@ function bind() {
     }
   });
   $('run-trial').addEventListener('click', (event) => runTrial(event.currentTarget));
+  $('hero-run')?.addEventListener('click', () => { switchTab('trial'); $('run-trial')?.click(); });
   $('run-attacks').addEventListener('click', async (event) => {
     clearStatus('trial-status');
     try {

@@ -23,7 +23,7 @@ its CAP-84 muxed W payout address, so transfer events name the gate.
 
 ## Fastest judge path
 
-1. Open the live demo and press **Run the full trial** on the Trial stop.
+1. Open the live demo and press **Run the full trial** in the hero or on the Trial stop.
    It funds demo accounts, locks a pass, signs a slip, syncs the gate, cuts
    the network, verifies offline with a counter that must read 0 network
    attempts, settles on chain with the transaction link, then runs five

@@ -39,11 +39,11 @@ USDC trustline if needed and swaps 10 test XLM for at least 6 USDC on the
 Stellar DEX testnet order book, and stops with an honest error if the swap
 fails. Test XLM only pays fees and funds that swap.
 Production build: `npm run build`. App tests: `npm test` in `app/`
-(36 tests). Contract tests: `cargo test` at the repo root (23 tests,
+(38 tests). Contract tests: `cargo test` at the repo root (23 tests,
 Rust toolchain required).
 
 Judge path, one screen: open the live demo and press **Run the full trial**
-on the Trial stop. It funds demo accounts, locks a pass, signs a slip, syncs
+in the hero or on the Trial stop. It funds demo accounts, locks a pass, signs a slip, syncs
 the gate, cuts the network, verifies offline while a counter proves
 **0 network attempts** (fetch and XHR both counted), shows the slip
 must-settle-by deadline, settles on chain with the transaction link, then
@@ -87,7 +87,7 @@ testnet XLM deployment is historical, archived in
 | Replay of a settled slip is rejected | Simulation after settlement returns the nullifier error, recorded in docs/proof.json. The Limits stop repeats this live. |
 | Refund after expiry and closed-pass rejection | Pass 19, a short lived four minute proof pass, locked 2 USDC ([tx `4814acd1...`](https://stellar.expert/explorer/testnet/tx/4814acd18ea957ca74aa104eb82fed7ea037e865d0ed9a2a09c90d8b7fe431d4)), one 0.50 USDC slip settled ([tx `194f3b59...`](https://stellar.expert/explorer/testnet/tx/194f3b5946012eab8d6b5b026395723ea839b51004987beac8eda3281682d7ea)), the remaining 1.50 USDC refunded after expiry ([tx `eb470113...`](https://stellar.expert/explorer/testnet/tx/eb470113f84fa78b8cd7deee423d122fd713aad22c5e5e97d51c66af5578fc93)). A second slip from the closed pass was then rejected by the gate registry check and by the vault with PassClosed, landing on chain as failed [tx `5abe6eb8...`](https://stellar.expert/explorer/testnet/tx/5abe6eb85705beef2eb3a00ced9927f59d27d6a3677b733f17486e233e999c90). Record: [docs/refund-proof.json](docs/refund-proof.json), rerun with `node app/scripts/refund-proof.mjs` |
 | Contract tests, including attack cases | 23 tests pass (22 vault, 1 merchant): `cargo test` ([contracts/fare-vault/src/test.rs](contracts/fare-vault/src/test.rs)) |
-| App logic tests | 36 tests pass: `cd app && npm test` (slip logic, seeded property tests, receipts and CSV escaping, sync freshness, invariant, PIN keystore, network-attempt counter, queue backup, pass headroom, gate batch isolation and operator risk arithmetic) |
+| App logic tests | 38 tests pass: `cd app && npm test` (slip logic, seeded property tests, receipts and CSV escaping, sync freshness, invariant, PIN keystore, network-attempt counter, queue backup, pass headroom, gate batch isolation and operator risk arithmetic) |
 | End-to-end demo path with fresh accounts | `node app/scripts/e2e.mjs` funds, locks, signs, verifies offline, settles, proves replay and tamper rejection |
 | Passenger and gate as separate processes | `node app/scripts/two-session/run.mjs` runs the passenger to exit, then the gate as a second process that syncs its registry from chain events, verifies the slip offline under a network guard, and settles. Recorded run and limits: [docs/two-session-proof.md](docs/two-session-proof.md) |
 | Outside tester run (two browser profiles, not two phones) | Maskur, a real outside operator/user, ran the written guide himself on 21 Dec 2026: Pass 8, offline ACCEPT with 0 internet calls while checking, duplicate REJECT, settle [tx `e4631437...`](https://stellar.expert/explorer/testnet/tx/e4631437518586db2e1477a3d2a99647a36c1b7a01f461857d2b5f9387a26ccc) 0.5 USDC at gate 101, about 6 minutes, ease 6/10. His criticism and the fixes it caused: [docs/outside-tester.md](docs/outside-tester.md) |
