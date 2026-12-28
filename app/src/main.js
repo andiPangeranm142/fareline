@@ -129,6 +129,7 @@ function render() {
       </div>
       <div class="hero-grid">
         <div class="hero-copy">
+          <p class="hero-eyebrow"><span class="live-dot"></span> Offline fare wallet · Stellar testnet</p>
           <h1 class="headline">The gate has no signal. <mark>The fare still clears.</mark></h1>
           <p class="lede">Pay at a station, stadium, or parking gate even when the signal drops. The passenger shows a QR code, the gate checks it offline, and payment settles later on Stellar. A locked balance and spending caps limit the loss if gates stay disconnected.</p>
           <div class="hero-actions">
@@ -137,7 +138,7 @@ function render() {
           </div>
           <p class="hero-note">No wallet needed. Testnet accounts are created in your browser.</p>
         </div>
-        <figure class="hero-evidence">
+        <figure class="hero-evidence"><span class="float-chip chip-accept">Accept · 0 calls</span><span class="float-chip chip-settled">Settled on Stellar</span>
           <div class="hero-evidence-head"><span>Real two-phone run</span><strong>Pass 24 · Gate 101</strong></div>
           <div class="hero-evidence-grid">
             <div>
