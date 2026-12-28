@@ -4,7 +4,7 @@
 
 Offline fares for transport and events, settled on Stellar.
 
-**Live demo:** https://fareline.pages.dev (Stellar testnet). Mirror: https://fareline.andipangeranm142.workers.dev
+**Live demo:** https://fareline.pages.dev (Stellar testnet).
 
 **Demo video:** https://youtu.be/a-hh3QT08rU
 

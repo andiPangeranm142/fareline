@@ -14,7 +14,7 @@ its CAP-84 muxed W payout address, so transfer events name the gate.
 ## Links
 
 - Live demo (Stellar testnet): https://fareline.pages.dev
-- Mirror: https://fareline.andipangeranm142.workers.dev
+-
 - BUIDL: https://dorahacks.io/build/55670
 - Repository: https://github.com/andiPangeranm142/fareline
 - Demo video: https://youtu.be/a-hh3QT08rU

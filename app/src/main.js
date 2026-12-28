@@ -134,7 +134,6 @@ function render() {
           <p class="lede">Pay at a station, stadium, or parking gate even when the signal drops. The passenger shows a QR code, the gate checks it offline, and payment settles later on Stellar. A locked balance and spending caps limit the loss if gates stay disconnected.</p>
           <div class="hero-actions">
             <button class="btn hero-cta" id="hero-run">Run the full trial</button>
-            <a class="btn ghost" href="https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd" target="_blank" rel="noreferrer">View settlement proof</a>
           </div>
           <p class="hero-note">No wallet needed. Testnet accounts are created in your browser.</p>
         </div>
@@ -150,7 +149,7 @@ function render() {
               <span>Gate ACCEPT · 0 calls</span>
             </div>
           </div>
-          <figcaption>27 Dec 2026, both phones in airplane mode. <a href="https://youtu.be/a-hh3QT08rU" target="_blank" rel="noreferrer">Watch the proof</a></figcaption>
+          <figcaption>27 Dec 2026, both phones in airplane mode.</figcaption>
         </figure>
       </div>
       <div class="flow-rail" aria-label="How a fare moves, tap a stage">
