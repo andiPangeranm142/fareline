@@ -54,6 +54,8 @@ its CAP-84 muxed W payout address, so transfer events name the gate.
   closed pass was rejected. Refund
   tx https://stellar.expert/explorer/testnet/tx/eb470113f84fa78b8cd7deee423d122fd713aad22c5e5e97d51c66af5578fc93
   Record: [docs/refund-proof.json](docs/refund-proof.json)
+- Multi-gate race, measured locally with real signed slips: 5 offline gates accepted 20 slips worth 10.00 USDC from a pass locked and capped at 5.00, local replay rejected at every gate, 5.00 collectible and 5.00 uncollectible in settlement order. Rerun `node app/scripts/multi-gate-race.mjs`. Record: [docs/multi-gate-race.md](docs/multi-gate-race.md). The Pilot stop in the demo is the operator risk calculator for the same bound.
+- Pasar Boja pilot kit: three shadow mornings 07.00 to 09.00 beside cash, written loss tolerance, dead-phone backup drill and queue timing. Ready, not agreed: [docs/pilot-kit-pasar-boja.md](docs/pilot-kit-pasar-boja.md)
 - Venue operator feedback, 27 Dec 2026: Sugeng Rahayu, parking attendant
   in front of Pasar Boja market, Kendal, tried FareLine. Signal drops when
   crowded, worst queue 07.00 to 09.00, buttons must stay easy, and a dead
@@ -69,7 +71,7 @@ its CAP-84 muxed W payout address, so transfer events name the gate.
   CA6BYLRJGOGGWWKSUZIJGZG33ZV3HC35WRL3CWU24LBD6THVEZLVV5CS
 - Gate 101 settle: 1bd791c34a74f2470039fbd38a6c7a57bb266a6c9a216e46495cbbdcb2bd8fdb
 - Gate 102 settle: 3618331a1ee6f397828b7777fd2d5b602d5229b95315ecf73d5119a57922bdcf
-- App tests: 32 passing, `cd app && npm test`
+- App tests: 36 passing, `cd app && npm test`
 - Contract tests: 23 passing, `cargo test` at the repo root
 - Run the demo locally: `cd app && npm install && npm run dev`
 

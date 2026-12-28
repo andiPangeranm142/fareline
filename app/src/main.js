@@ -23,6 +23,7 @@ import {
 import { parseQueueBackup, serializeQueueBackup } from './queue-backup.js';
 import { planSettlement } from './batch-plan.js';
 import { decryptSecrets, encryptSecrets } from './keystore.js';
+import { recommendedCap, simulateMultiGateRace } from './risk.js';
 
 // QR libraries load on demand so the first paint does not wait for them:
 // qrcode only when a ticket is drawn, jsQR only when camera scanning needs
@@ -424,6 +425,21 @@ function pilotPanel() {
       <li><strong>Days 12 to 14, review.</strong> Metrics compared against the targets below, including failures. Continue, adjust, or stop.</li>
     </ol>
     <p class="muted">Stop rule agreed before day 1: any settlement loss beyond locked caps, or a lane slower than the existing one after shadow mode, pauses the pilot. Passenger refunds after pass expiry stay open in the vault either way.</p>
+  </div>
+  <div class="card">
+    <span class="step-tag">Operator risk calculator</span>
+    <h2>Price the multi-gate race before a pilot</h2>
+    <p>Disconnected gates can each accept valid slips from one pass. First settlements win until min(locked, total cap) is reached. This calculator shows the worst case for your fare and gate count, so caps are a written policy, not a guess. Measured race: 5 gates, 4 slips each, 0.50 fare, 5 locked and capped, 20 slips accepted offline, 5.00 collectible, 5.00 uncollectible, local replay rejected at every gate.</p>
+    <div class="grid two">
+      <div><label class="field" for="risk-fare">Fare (USDC)</label><input type="number" id="risk-fare" value="0.5" min="0.01" step="0.05"></div>
+      <div><label class="field" for="risk-gates">Offline gates before sync</label><input type="number" id="risk-gates" value="5" min="1" step="1"></div>
+      <div><label class="field" for="risk-slips">Slips per pass at each gate</label><input type="number" id="risk-slips" value="4" min="1" step="1"></div>
+      <div><label class="field" for="risk-cap">Locked and total cap (USDC)</label><input type="number" id="risk-cap" value="5" min="0.01" step="0.5"></div>
+      <div><label class="field" for="risk-tolerance">Tolerated loss per pass (USDC)</label><input type="number" id="risk-tolerance" value="0.5" min="0" step="0.25"></div>
+    </div>
+    <div class="btn-row"><button class="btn signal" id="risk-run">Calculate worst case</button></div>
+    <div class="status" id="risk-result" role="status">Worst case: 10.00 accepted, 5.00 collectible, 5.00 uncollectible. Locked ceiling for 0.50 tolerated loss: 9.50, or accept fewer slips before sync.</div>
+    <p class="muted">Bound, not a field loss rate. Lower caps, shorter expiry, frequent sync and settlement before pass expiry shrink it.</p>
   </div>
   <div class="card">
     <span class="step-tag">Pricing</span>
@@ -1357,6 +1373,23 @@ function bind() {
   });
   document.querySelectorAll('[data-goto]').forEach((el) => {
     el.addEventListener('click', () => switchTab(el.dataset.goto));
+  });
+  $('risk-run')?.addEventListener('click', () => {
+    const out = $('risk-result');
+    try {
+      const fare = Number($('risk-fare').value);
+      const gates = Number($('risk-gates').value);
+      const slipsPerGate = Number($('risk-slips').value);
+      const cap = Number($('risk-cap').value);
+      const toleratedLoss = Number($('risk-tolerance').value);
+      const race = simulateMultiGateRace({ locked: cap, totalCap: cap, fare, gates, slipsPerGate });
+      const policy = recommendedCap({ fare, gates, slipsPerGate, toleratedLoss });
+      out.className = 'status';
+      out.textContent = `Worst case: ${race.accepted.toFixed(2)} accepted, ${race.collectible.toFixed(2)} collectible, ${race.uncollectible.toFixed(2)} uncollectible. Gates fully paid ${race.gatesFullyPaid} of ${gates}. Locked ceiling for ${toleratedLoss.toFixed(2)} tolerated loss: ${policy.requiredCeiling.toFixed(2)}, or accept fewer slips before sync.`;
+    } catch (error) {
+      out.className = 'status error';
+      out.textContent = error.message;
+    }
   });
   $('run-trial').addEventListener('click', (event) => runTrial(event.currentTarget));
   $('run-attacks').addEventListener('click', async (event) => {
