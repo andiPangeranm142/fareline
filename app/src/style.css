@@ -609,3 +609,139 @@ footer a,.contract-links a{color:#8a6d00;font-weight:700}
 .hero-evidence figcaption{padding-bottom:20px}
 .chip-settled{bottom:-17px}
 @media(max-width:700px){.hero-actions .btn{min-height:56px}}
+
+/* Fare-flow rail: the product story as a living route line. A pulse of
+   light travels pass -> QR -> gate -> settlement; stages light in turn
+   and can be tapped. Depth and micro-motion, identity unchanged. */
+.flow-rail{--flow-pos:0%;position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+  margin:26px 0 20px;padding:22px 20px 18px;border-radius:24px;
+  background:linear-gradient(170deg,rgba(245,239,221,.07),rgba(245,239,221,.02));
+  border:1px solid rgba(245,239,221,.16);backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px 0 rgba(245,239,221,.1),0 24px 48px -24px rgba(0,0,0,.7)}
+.flow-track{position:absolute;left:32px;right:24%;top:37px;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,rgba(255,212,0,.12),rgba(255,212,0,.35),rgba(255,212,0,.12))}
+.flow-track::before{content:"";position:absolute;left:0;top:0;height:100%;width:var(--flow-pos);
+  border-radius:3px;background:linear-gradient(90deg,rgba(255,212,0,.35),var(--signal));
+  box-shadow:0 0 12px rgba(255,212,0,.55);transition:width .9s var(--ease-out)}
+.flow-pulse{position:absolute;top:50%;left:var(--flow-pos);width:13px;height:13px;border-radius:50%;
+  background:var(--signal);transform:translate(-50%,-50%);
+  box-shadow:0 0 0 5px rgba(255,212,0,.18),0 0 22px rgba(255,212,0,.9);
+  transition:left .9s var(--ease-out)}
+.flow-stage{appearance:none;background:none;border:0;text-align:left;cursor:pointer;color:inherit;
+  font:inherit;padding:0 4px;display:flex;flex-direction:column;gap:3px;position:relative}
+.flow-node{width:17px;height:17px;border-radius:50%;margin:2px 0 14px;position:relative;z-index:1;
+  background:#0c0f0d;border:3.5px solid rgba(245,239,221,.45);
+  transition:transform .35s var(--ease-out),background .25s,border-color .25s,box-shadow .35s}
+.flow-stage:hover .flow-node{border-color:var(--signal);transform:scale(1.15)}
+.flow-stage.active .flow-node{background:var(--signal);border-color:var(--signal);transform:scale(1.3);
+  box-shadow:0 0 0 6px rgba(255,212,0,.16),0 0 20px rgba(255,212,0,.75)}
+.flow-num{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:rgba(245,239,221,.45);
+  transition:color .25s}
+.flow-stage.active .flow-num{color:var(--signal)}
+.flow-title{font-size:16.5px;font-weight:780;letter-spacing:-.02em;color:rgba(245,239,221,.72);
+  transition:color .25s,transform .35s var(--ease-out)}
+.flow-stage.active .flow-title{color:#fffdf6;transform:translateY(-1px)}
+.flow-body{font-size:13.5px;line-height:1.55;color:rgba(245,239,221,.5);max-width:26ch;
+  transition:color .25s}
+.flow-stage.active .flow-body{color:rgba(245,239,221,.82)}
+.flow-stage:focus-visible{outline:3px solid var(--signal);outline-offset:6px;border-radius:10px}
+
+/* Evidence depth: tilt, sheen sweep, scan line over the gate phone. */
+.hero-evidence{transition:transform .5s var(--ease-out);will-change:transform}
+.hero-evidence::after{content:"";position:absolute;inset:0;border-radius:26px;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,248,220,.09) 48%,transparent 62%);
+  background-size:250% 100%;background-position:120% 0;transition:background-position 1.1s var(--ease-out)}
+.hero-evidence:hover::after{background-position:-60% 0}
+.hero-evidence-grid>div{position:relative;overflow:hidden}
+.hero-evidence-grid>div:last-child::after{content:"";position:absolute;left:9px;right:9px;top:9px;height:44%;
+  border-radius:15px;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,rgba(255,212,0,.16) 82%,rgba(255,212,0,.75) 98%,transparent);
+  animation:scan-sweep 3.6s ease-in-out infinite}
+@keyframes scan-sweep{0%,100%{transform:translateY(-12%);opacity:0}18%{opacity:1}55%{transform:translateY(118%);opacity:1}72%,99%{opacity:0}}
+.hero-evidence-grid img{transition:transform .6s var(--ease-out)}
+.hero-evidence:hover .hero-evidence-grid img{transform:scale(1.025)}
+
+/* Microinteractions and depth below the fold. */
+.hero-cta{position:relative;overflow:hidden}
+.hero-cta::after{content:"→";display:inline-block;margin-left:9px;font-weight:900;
+  transition:transform .25s var(--ease-out)}
+.hero-cta:hover::after{transform:translateX(4px)}
+.proof-strip>*{transition:background .2s,transform .25s var(--ease-out)}
+.proof-strip>*:hover{transform:translateY(-2px)}
+.proof-strip strong{font-variant-numeric:tabular-nums}
+.card{transition:transform .35s var(--ease-out),box-shadow .35s var(--ease-out)}
+@media(hover:hover) and (pointer:fine){
+  .pilot-grid .card:hover{transform:translateY(-4px);
+    box-shadow:0 28px 48px -20px rgba(16,19,15,.34),0 8px 16px -8px rgba(16,19,15,.16)}
+}
+.station .dot{transition:transform .3s var(--ease-out),background .2s,border-color .2s,box-shadow .3s}
+.station:hover .dot{transform:scale(1.2);border-color:var(--signal)}
+.headline{font-feature-settings:"ss01" on,"liga" on}
+.lede{text-wrap:pretty}
+.card h2{text-wrap:balance}
+
+@media(max-width:760px){
+  .flow-rail{grid-template-columns:1fr 1fr;gap:20px 16px;padding:20px 16px 16px;margin:22px 0 16px}
+  .flow-track{display:none}
+  .flow-node{margin-bottom:10px}
+  .flow-body{max-width:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .flow-track::before,.flow-pulse,.flow-node,.flow-title,.hero-evidence,
+  .hero-evidence::after,.hero-evidence-grid img,.proof-strip>*,.card{transition:none}
+  .hero-evidence-grid>div:last-child::after{animation:none;opacity:0}
+  .hero-cta::after{transition:none}
+}
+
+/* Skill pass (product interface design, motion design, animate, better-ui):
+   one authored motion moment per page (the fare-flow rail), premium
+   archetype timing 350-600ms with strong ease-out, transform/opacity only,
+   concentric radii, image outlines, hover only on hover-capable pointers. */
+:root{--dur-quick:140ms;--dur-standard:240ms;--dur-slow:480ms;--ease-in-out-strong:cubic-bezier(0.77,0,0.175,1)}
+*{ -webkit-tap-highlight-color:transparent }
+body{caret-color:#8a6d00}
+::selection{background:var(--signal);color:var(--ink)}
+a{text-underline-offset:3px}
+.kv dd,.proof-strip strong,td.num{font-variant-numeric:tabular-nums}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-thumb{background:#b9ab84;border-radius:8px;border:3px solid var(--paper)}
+::-webkit-scrollbar-track{background:var(--paper)}
+.qr-overlay{overscroll-behavior:contain}
+
+/* Entrance choreography: one pattern, staggered, premium duration. */
+@keyframes rise-in{from{opacity:0;transform:translateY(18px)}}
+.hero-eyebrow,.headline,.lede,.hero-actions,.hero-note{animation:rise-in var(--dur-slow) var(--ease-out) both}
+.headline{animation-delay:60ms}.lede{animation-delay:130ms}
+.hero-actions{animation-delay:200ms}.hero-note{animation-delay:260ms}
+.hero-evidence{animation:rise-in 620ms var(--ease-out) 160ms both}
+.flow-rail{animation:rise-in var(--dur-slow) var(--ease-out) 300ms both}
+.proof-strip{animation:rise-in var(--dur-slow) var(--ease-out) 380ms both}
+
+/* Concentric radii: outer = inner + padding. Evidence 26, padding 18,
+   phone frame 18 with 9 padding, screenshot 10. */
+.hero-evidence-grid>div{border-radius:18px}
+.hero-evidence-grid img{border-radius:10px;outline:1px solid oklch(1 0 0 / 0.1);outline-offset:-1px}
+.hero-evidence:hover .hero-evidence-grid img{transform:none}
+
+/* Contrast floor on the dark concourse. */
+.flow-body{color:rgba(245,239,221,.64)}
+.flow-stage.active .flow-body{color:rgba(245,239,221,.88)}
+.flow-num{color:rgba(245,239,221,.58)}
+.hero-note{color:rgba(245,239,221,.72)}
+.brand-sub{color:rgba(245,239,221,.78)}
+
+/* Flow rail is the motion moment; ambient layers stay quieter. */
+.float-chip{animation-duration:7s}
+.flow-track::before,.flow-pulse{transition-duration:var(--dur-slow);transition-timing-function:var(--ease-in-out-strong)}
+
+/* Hover feedback only where hover exists; touch never latches. */
+@media(hover:none){
+  .proof-strip>*:hover{transform:none}
+  .station:hover .dot{transform:none}
+  .flow-stage:hover .flow-node{transform:none}
+  .hero-cta:hover::after{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-eyebrow,.headline,.lede,.hero-actions,.hero-note,
+  .hero-evidence,.flow-rail,.proof-strip{animation:none}
+}

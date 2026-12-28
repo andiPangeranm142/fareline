@@ -153,6 +153,21 @@ function render() {
           <figcaption>27 Dec 2026, both phones in airplane mode. <a href="https://youtu.be/a-hh3QT08rU" target="_blank" rel="noreferrer">Watch the proof</a></figcaption>
         </figure>
       </div>
+      <div class="flow-rail" aria-label="How a fare moves, tap a stage">
+        <div class="flow-track" aria-hidden="true"><span class="flow-pulse"></span></div>
+        ${[
+          ['01', 'Pass locked', 'Funds sit in the vault with hard caps per slip and in total.'],
+          ['02', 'QR slip, offline', 'The passenger phone signs route, fare, gate, nonce and expiry. No signal needed.'],
+          ['03', 'Gate accepts', 'The gate checks the signature locally. Zero network calls, replay rejected on the spot.'],
+          ['04', 'Settles on Stellar', 'Queued slips settle in atomic batches. The vault rechecks every rule before paying the gate.'],
+        ].map(([num, title, body], i) => `
+        <button type="button" class="flow-stage${i === 0 ? ' active' : ''}" data-flow="${i}" aria-pressed="${i === 0}">
+          <span class="flow-node" aria-hidden="true"></span>
+          <span class="flow-num">${num}</span>
+          <span class="flow-title">${title}</span>
+          <span class="flow-body">${body}</span>
+        </button>`).join('')}
+      </div>
       <div class="proof-strip" aria-label="Verified proof, each item opens its evidence">
         <button type="button" id="proof-trial"><strong>0</strong> network calls while checking <span class="proof-action">Run trial</span></button>
         <a href="https://youtu.be/a-hh3QT08rU" target="_blank" rel="noreferrer"><strong>2 phones</strong> in airplane mode <span class="proof-action">Watch video</span></a>
@@ -1446,6 +1461,38 @@ function bind() {
   const startTrial = () => { switchTab('trial'); $('run-trial')?.click(); };
   $('hero-run')?.addEventListener('click', startTrial);
   $('proof-trial')?.addEventListener('click', startTrial);
+  // Interactive fare-flow rail: stages auto-advance, tapping pins a stage.
+  const flowStages = [...document.querySelectorAll('.flow-stage')];
+  if (flowStages.length) {
+    let flowIndex = 0;
+    let flowTimer = null;
+    const setFlow = (i) => {
+      flowIndex = i;
+      flowStages.forEach((el, j) => {
+        el.classList.toggle('active', j === i);
+        el.setAttribute('aria-pressed', String(j === i));
+      });
+      document.querySelector('.flow-rail')?.style.setProperty('--flow-pos', `${(i / (flowStages.length - 1)) * 100}%`);
+    };
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cycle = () => { if (!reduced) flowTimer = setInterval(() => setFlow((flowIndex + 1) % flowStages.length), 2600); };
+    setFlow(0); cycle();
+    flowStages.forEach((el, i) => el.addEventListener('click', () => {
+      clearInterval(flowTimer); setFlow(i); cycle();
+    }));
+  }
+  // Evidence card tilts gently toward the pointer on fine-pointer devices.
+  const evidence = document.querySelector('.hero-evidence');
+  if (evidence && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    evidence.addEventListener('pointermove', (event) => {
+      const rect = evidence.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      evidence.style.transform = `perspective(1100px) rotateY(${x * 5}deg) rotateX(${-y * 5}deg) translateY(-2px)`;
+    });
+    evidence.addEventListener('pointerleave', () => { evidence.style.transform = ''; });
+  }
   $('run-attacks').addEventListener('click', async (event) => {
     clearStatus('trial-status');
     try {
