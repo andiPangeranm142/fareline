@@ -118,32 +118,45 @@ function render() {
           <div class="brand-name">FareLine</div>
           <div class="brand-sub">Offline fares, settled on Stellar</div>
         </div>
-        <div class="network-badge">Testnet demo</div>
+        <div class="header-actions">
+          <nav class="header-links" aria-label="Project links">
+            <a href="https://github.com/andiPangeranm142/fareline" target="_blank" rel="noreferrer">GitHub</a>
+            <a href="https://youtu.be/a-hh3QT08rU" target="_blank" rel="noreferrer">Video</a>
+            <a href="https://github.com/andiPangeranm142/fareline/blob/main/docs/architecture.md" target="_blank" rel="noreferrer">Docs</a>
+          </nav>
+          <div class="network-badge">Testnet demo</div>
+        </div>
       </div>
       <div class="hero-grid">
         <div class="hero-copy">
           <h1 class="headline">The gate has no signal. <mark>The fare still clears.</mark></h1>
-          <p class="lede">Lock funds in a Soroban vault, sign fare slips offline, then settle in batches to a muxed address per gate. The guarantee is locked funds plus hard caps.</p>
+          <p class="lede">Pay at a station, stadium, or parking gate even when the signal drops. The passenger shows a QR code, the gate checks it offline, and payment settles later on Stellar. A locked balance and spending caps limit the loss if gates stay disconnected.</p>
           <div class="hero-actions">
             <button class="btn hero-cta" id="hero-run">Run the full trial</button>
             <a class="btn ghost" href="https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd" target="_blank" rel="noreferrer">View settlement proof</a>
           </div>
           <p class="hero-note">No wallet needed. Testnet accounts are created in your browser.</p>
         </div>
-        <div class="hero-pass" aria-label="Fare pass, QR slip and gate acceptance">
-          <div class="hero-pass-head"><span>Fare pass</span><strong>0.50 USDC</strong></div>
-          <div class="hero-pass-body">
-            <svg class="hero-qr" viewBox="0 0 100 100" role="img" aria-label="QR fare slip illustration"><rect width="100" height="100" fill="#fff"/><g fill="#141310"><path d="M8 8h24v24H8zM14 14h12v12H14zM68 8h24v24H68zM74 14h12v12H74zM8 68h24v24H8zM14 74h12v12H14z"/><path d="M42 8h8v8h-8zM56 16h6v14h-6zM40 28h16v8H40zM8 42h14v8H8zM30 42h8v18h-8zM46 46h18v8H46zM72 42h8v16h-8zM86 48h6v18h-6zM44 64h8v12h-8zM60 62h14v8H60zM82 74h10v8H82zM42 84h18v8H42zM68 82h8v10h-8z"/></g><rect x="17" y="17" width="6" height="6" fill="#fff"/><rect x="77" y="17" width="6" height="6" fill="#fff"/><rect x="17" y="77" width="6" height="6" fill="#fff"/></svg>
-            <dl><div><dt>Route</dt><dd>City Loop</dd></div><div><dt>Gate</dt><dd>Central Station A</dd></div><div><dt>Cap</dt><dd>5 USDC locked</dd></div></dl>
+        <figure class="hero-evidence">
+          <div class="hero-evidence-head"><span>Real two-phone run</span><strong>Pass 24 · Gate 101</strong></div>
+          <div class="hero-evidence-grid">
+            <div>
+              <img src="/evidence/passenger-pass-24.jpg" width="560" height="580" alt="Passenger phone showing the real Pass 24 City Loop QR fare slip for 0.5 USDC" loading="eager" decoding="async">
+              <span>Passenger QR</span>
+            </div>
+            <div>
+              <img src="/evidence/gate-accept-offline.jpg" width="560" height="490" alt="Gate phone accepting the fare offline with zero internet calls while checking" loading="eager" decoding="async">
+              <span>Gate ACCEPT · 0 calls</span>
+            </div>
           </div>
-          <div class="hero-gate"><span>Gate check, offline</span><strong>Accept · 0 calls</strong></div>
-        </div>
+          <figcaption>27 Dec 2026, both phones in airplane mode. <a href="https://youtu.be/a-hh3QT08rU" target="_blank" rel="noreferrer">Watch the proof</a></figcaption>
+        </figure>
       </div>
-      <div class="proof-strip" aria-label="Verified proof">
-        <span><strong>0</strong> network calls while checking</span>
-        <span><strong>2 phones</strong> in airplane mode</span>
-        <span><strong>38 + 23</strong> app and contract tests</span>
-        <a href="https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd" target="_blank" rel="noreferrer"><strong>Settled</strong> on Stellar testnet</a>
+      <div class="proof-strip" aria-label="Verified proof, each item opens its evidence">
+        <button type="button" id="proof-trial"><strong>0</strong> network calls while checking <span class="proof-action">Run trial</span></button>
+        <a href="https://youtu.be/a-hh3QT08rU" target="_blank" rel="noreferrer"><strong>2 phones</strong> in airplane mode <span class="proof-action">Watch video</span></a>
+        <a href="https://github.com/andiPangeranm142/fareline/actions/workflows/ci.yml" target="_blank" rel="noreferrer"><strong>38 + 23</strong> app and contract tests <span class="proof-action">View CI</span></a>
+        <a href="https://stellar.expert/explorer/testnet/tx/d108463d968aa1594f3fcc61f1bfa236d4e7109b42f432f15b41af66b42002fd" target="_blank" rel="noreferrer"><strong>Settled</strong> on Stellar testnet <span class="proof-action">View transaction</span></a>
       </div>
       <nav class="route-line" role="tablist" aria-label="FareLine roles">
         ${[['trial', 'Trial'], ['passenger', 'Passenger'], ['gate', 'Gate'], ['operator', 'Operator'], ['pilot', 'Pilot'], ['limits', 'Limits']]
@@ -1429,7 +1442,9 @@ function bind() {
     }
   });
   $('run-trial').addEventListener('click', (event) => runTrial(event.currentTarget));
-  $('hero-run')?.addEventListener('click', () => { switchTab('trial'); $('run-trial')?.click(); });
+  const startTrial = () => { switchTab('trial'); $('run-trial')?.click(); };
+  $('hero-run')?.addEventListener('click', startTrial);
+  $('proof-trial')?.addEventListener('click', startTrial);
   $('run-attacks').addEventListener('click', async (event) => {
     clearStatus('trial-status');
     try {
