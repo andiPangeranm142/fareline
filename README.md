@@ -83,7 +83,7 @@ testnet XLM deployment is historical, archived in
 | Two offline slips settled in one batch to gate 101 W address | tx [`1bd791c3...`](https://stellar.expert/explorer/testnet/tx/1bd791c34a74f2470039fbd38a6c7a57bb266a6c9a216e46495cbbdcb2bd8fdb), total 1.00 USDC |
 | Stadium shuttle slip settled to gate 102 W address | tx [`3618331a...`](https://stellar.expert/explorer/testnet/tx/3618331a1ee6f397828b7777fd2d5b602d5229b95315ecf73d5119a57922bdcf), total 1.25 USDC |
 | Replay of a settled slip is rejected | Simulation after settlement returns the nullifier error, recorded in docs/proof.json. The Limits stop repeats this live. |
-| Refund after expiry and closed-pass rejection | Pass 19 locked 2 USDC ([tx `4814acd1...`](https://stellar.expert/explorer/testnet/tx/4814acd18ea957ca74aa104eb82fed7ea037e865d0ed9a2a09c90d8b7fe431d4)), one 0.50 USDC slip settled ([tx `194f3b59...`](https://stellar.expert/explorer/testnet/tx/194f3b5946012eab8d6b5b026395723ea839b51004987beac8eda3281682d7ea)), the remaining 1.50 USDC refunded after expiry ([tx `eb470113...`](https://stellar.expert/explorer/testnet/tx/eb470113f84fa78b8cd7deee423d122fd713aad22c5e5e97d51c66af5578fc93)). A second slip from the closed pass was then rejected by the gate registry check and by the vault with PassClosed, landing on chain as failed [tx `5abe6eb8...`](https://stellar.expert/explorer/testnet/tx/5abe6eb85705beef2eb3a00ced9927f59d27d6a3677b733f17486e233e999c90). Record: [docs/refund-proof.json](docs/refund-proof.json), rerun with `node app/scripts/refund-proof.mjs` |
+| Refund after expiry and closed-pass rejection | Pass 19, a short lived four minute proof pass, locked 2 USDC ([tx `4814acd1...`](https://stellar.expert/explorer/testnet/tx/4814acd18ea957ca74aa104eb82fed7ea037e865d0ed9a2a09c90d8b7fe431d4)), one 0.50 USDC slip settled ([tx `194f3b59...`](https://stellar.expert/explorer/testnet/tx/194f3b5946012eab8d6b5b026395723ea839b51004987beac8eda3281682d7ea)), the remaining 1.50 USDC refunded after expiry ([tx `eb470113...`](https://stellar.expert/explorer/testnet/tx/eb470113f84fa78b8cd7deee423d122fd713aad22c5e5e97d51c66af5578fc93)). A second slip from the closed pass was then rejected by the gate registry check and by the vault with PassClosed, landing on chain as failed [tx `5abe6eb8...`](https://stellar.expert/explorer/testnet/tx/5abe6eb85705beef2eb3a00ced9927f59d27d6a3677b733f17486e233e999c90). Record: [docs/refund-proof.json](docs/refund-proof.json), rerun with `node app/scripts/refund-proof.mjs` |
 | Contract tests, including attack cases | 23 tests pass (22 vault, 1 merchant): `cargo test` ([contracts/fare-vault/src/test.rs](contracts/fare-vault/src/test.rs)) |
 | App logic tests | 32 tests pass: `cd app && npm test` (slip logic, seeded property tests, receipts and CSV escaping, sync freshness, invariant, PIN keystore, network-attempt counter, queue backup, pass headroom and gate batch isolation) |
 | End-to-end demo path with fresh accounts | `node app/scripts/e2e.mjs` funds, locks, signs, verifies offline, settles, proves replay and tamper rejection |
@@ -254,6 +254,9 @@ and the repository at the deadline is what gets judged.
 - `app/scripts/e2e.mjs` - fresh account end-to-end demo path
 - `app/scripts/two-session/` - passenger and gate as separate processes, slip code file handoff
 - `app/scripts/qa.mjs` - browser QA with screenshots
+- `app/scripts/judge-verify.mjs` - read only live testnet checks
+- `app/scripts/refund-proof.mjs` - refund and closed pass proof flow
+- `app/src/batch-plan.js` - gate queue chunking and bad slip quarantine
 - `docs/` - limits, market notes, proof record, screenshots
 
 ## Interface

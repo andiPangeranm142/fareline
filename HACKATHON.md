@@ -48,11 +48,17 @@ its CAP-84 muxed W payout address, so transfer events name the gate.
   gate 101,
   tx https://stellar.expert/explorer/testnet/tx/e4631437518586db2e1477a3d2a99647a36c1b7a01f461857d2b5f9387a26ccc
   Record: [docs/outside-tester.md](docs/outside-tester.md)
-- Refund path, pass 19: locked 2 USDC, settled one 0.50 USDC slip,
+- Refund path, pass 19, a short lived four minute proof pass: locked 2 USDC, settled one 0.50 USDC slip,
   refunded the remaining 1.50 USDC after expiry, and settlement from the
   closed pass was rejected. Refund
   tx https://stellar.expert/explorer/testnet/tx/eb470113f84fa78b8cd7deee423d122fd713aad22c5e5e97d51c66af5578fc93
   Record: [docs/refund-proof.json](docs/refund-proof.json)
+- Venue operator feedback, 27 Dec 2026: Sugeng Rahayu, parking attendant
+  in front of Pasar Boja market, Kendal, tried FareLine. Signal drops when
+  crowded, worst queue 07.00 to 09.00, buttons must stay easy, and a dead
+  gate phone needs a clear answer. Qualitative feedback from one operator,
+  not a customer, pilot, or partnership. No photo is published.
+  Record: [docs/venue-operator.md](docs/venue-operator.md)
 
 ## Contracts and tests
 
